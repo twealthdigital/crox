@@ -17,11 +17,14 @@ export const CROX_BAR2 =
 export function CroxLoader({
   size = 112,
   color = LIME,
+  cColor = "#ffffff",
   cut = BG,
 }: {
   size?: number;
-  /** The logo colour. */
+  /** The X colour. */
   color?: string;
+  /** The C colour. */
+  cColor?: string;
   /** The colour behind it, used for the thin gap where the X crosses the C. */
   cut?: string;
 }) {
@@ -40,7 +43,7 @@ export function CroxLoader({
             <path
               d={CROX_C}
               fill="none"
-              stroke={color}
+              stroke={cColor}
               strokeWidth={56}
               strokeLinecap="butt"
             />

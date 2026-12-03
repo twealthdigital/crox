@@ -124,7 +124,7 @@ export function HoldToConfirm({ label, enabled, onConfirm }: Props) {
           style={{ opacity: cOpacity, scale: cScale, overflow: "visible" }}
           aria-hidden
         >
-          <path d={CROX_C} fill="none" stroke={CROX_LIME} strokeWidth={56} strokeLinecap="butt" />
+          <path d={CROX_C} fill="none" stroke="#ffffff" strokeWidth={56} strokeLinecap="butt" />
         </motion.svg>
         <motion.svg
           viewBox="0 0 512 512"

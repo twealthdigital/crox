@@ -219,7 +219,7 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
               <path
                 d="M333.1 164.1 A120 120 0 1 0 333.1 347.9"
                 fill="none"
-                stroke={LIME}
+                stroke={WHITE}
                 strokeWidth={56}
                 strokeLinecap="butt"
               />
