@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BottomNav, type NavKey } from "@/components/phone/BottomNav";
 import { PageLoader } from "@/components/CroxLoader";
-import { PushContext } from "@/state/push";
+import { DRAWER_SPRING, FlowDrawer } from "@/components/FlowDrawer";
+import { DrawerContext } from "@/state/drawer";
 import type { Recipient } from "@/data/people";
 import { seedRecipients } from "@/data/people";
 import { newReceipt, type Draft, type Receipt } from "@/state/flow";
@@ -75,7 +76,7 @@ const slide = {
 };
 
 function Shell() {
-  const { completeTransfer, completeSwap } = useStore();
+  const { completeTransfer, completeSwap, unread, clearUnread } = useStore();
   const [screen, setScreen] = useState<ScreenKey>("home");
   const [mode, setMode] = useState<Mode>("send");
   const [recipient, setRecipient] = useState<Recipient>(seedRecipients[1]);
@@ -84,7 +85,14 @@ function Shell() {
 
   const [dir, setDir] = useState(0);
   const [overlay, setOverlay] = useState(false);
-  const [pushed, setPushed] = useState(false);
+  const [drawer, setDrawer] = useState({ open: false, hideBack: false, newCount: 0 });
+  const [covering, setCovering] = useState(false);
+  const closeDrawer = useCallback(() => setDrawer((d) => ({ ...d, open: false })), []);
+  const openDrawer = (hideBack: boolean) => {
+    setDrawer({ open: true, hideBack, newCount: unread });
+    setCovering(true);
+    clearUnread();
+  };
   const [loaderOn, setLoaderOn] = useState(false);
   const [focusCard, setFocusCard] = useState<string | null>(null);
   const [coinId, setCoinId] = useState("bitcoin");
@@ -100,10 +108,10 @@ function Shell() {
     const d = isTab(from) && isTab(next) ? Math.sign(tabOrder[next]! - tabOrder[from]!) : 0;
     current.current = next;
     setOverlay(false);
-    setPushed(false);
+    closeDrawer();
     setDir(d);
     setScreen(next);
-  }, []);
+  }, [closeDrawer]);
 
   /** Makes sure the page's code is here. Shows the loader only when that takes a while. */
   const ensure = useCallback(async (key: ScreenKey) => {
@@ -204,12 +212,12 @@ function Shell() {
 
   return (
     <main className="app">
-      <PushContext.Provider value={setPushed}>
+      <DrawerContext.Provider value={{ covering, openDrawer }}>
       {/* The whole page slides left while a header's notifications drawer is out */}
       <motion.div
-        className={pushed ? "pointer-events-none absolute inset-0" : "absolute inset-0"}
-        animate={{ x: pushed ? "-90%" : 0 }}
-        transition={{ type: "spring", stiffness: 320, damping: 38 }}
+        className={drawer.open ? "pointer-events-none absolute inset-0" : "absolute inset-0"}
+        animate={{ x: drawer.open ? "-90%" : 0 }}
+        transition={DRAWER_SPRING}
       >
       <AnimatePresence initial={false} custom={dir}>
         <motion.div
@@ -324,10 +332,12 @@ function Shell() {
         </motion.div>
       </AnimatePresence>
       </motion.div>
-      </PushContext.Provider>
+      </DrawerContext.Provider>
+
+      <FlowDrawer {...drawer} onClose={closeDrawer} onGone={() => setCovering(false)} />
 
       <AnimatePresence>
-        {isTab(screen) && !overlay && !pushed && <BottomNav key="nav" active={screen} onNavigate={navigate} />}
+        {isTab(screen) && !overlay && !drawer.open && <BottomNav key="nav" active={screen} onNavigate={navigate} />}
       </AnimatePresence>
 
       <PageLoader show={loaderOn} />
