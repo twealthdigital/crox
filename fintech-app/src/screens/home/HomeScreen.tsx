@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from "react";
-import { motion, useMotionValueEvent, useScroll, useTransform } from "framer-motion";
-import { ArrowDownLeft, ArrowUpRight, Bell, ListFilter, Plus, Search, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform } from "framer-motion";
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, Bell, Plus } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { CardPeek } from "./CardPeek";
@@ -10,6 +10,9 @@ import { money, txAmount } from "@/lib/format";
 import { useStore } from "@/state/store";
 import { cn } from "@/lib/utils";
 import { TxLogo } from "./TxLogo";
+import { TxGroups } from "./TxGroups";
+import { AllTransactionsSheet } from "./AllTransactionsSheet";
+import { MoreSections } from "./MoreSections";
 import "./home.css";
 
 type Props = {
@@ -17,11 +20,9 @@ type Props = {
   onRequest: () => void;
   onOpenCard: (id: string) => void;
   onPickRecipient: (r: Recipient) => void;
+  /** Tells the shell when a full-screen sheet is open so it can hide the tab bar. */
+  onOverlay?: (open: boolean) => void;
 };
-
-type Filter = "all" | "in" | "out";
-const filterLabel: Record<Filter, string> = { all: "Transactions", in: "Income", out: "Spending" };
-const nextFilter: Record<Filter, Filter> = { all: "in", in: "out", out: "all" };
 
 // Last 7 days, oldest first, ending today.
 const weekLabels = Array.from({ length: 7 }, (_, i) => {
@@ -30,13 +31,16 @@ const weekLabels = Array.from({ length: 7 }, (_, i) => {
   return d.toLocaleDateString("en-US", { weekday: "narrow" });
 });
 
-export function HomeScreen({ onSend, onRequest, onOpenCard, onPickRecipient }: Props) {
+export function HomeScreen({ onSend, onRequest, onOpenCard, onPickRecipient, onOverlay }: Props) {
   const { balance, spending, transactions, recipients, cards, unread, clearUnread } = useStore();
-  const [filter, setFilter] = useState<Filter>("all");
-  const [searching, setSearching] = useState(false);
-  const [query, setQuery] = useState("");
+  const [showAll, setShowAll] = useState(false);
   const [bell, setBell] = useState(false);
   const [compact, setCompact] = useState(false);
+
+  useEffect(() => {
+    onOverlay?.(showAll);
+  }, [showAll, onOverlay]);
+  useEffect(() => () => onOverlay?.(false), [onOverlay]);
 
   const scroller = useRef<HTMLDivElement>(null);
   const { scrollY } = useScroll({ container: scroller });
@@ -50,24 +54,7 @@ export function HomeScreen({ onSend, onRequest, onOpenCard, onPickRecipient }: P
   const barY = useTransform(scrollY, [120, 180], [-14, 0]);
 
   const [whole, cents] = money(balance).split(".");
-  const q = query.trim().toLowerCase();
-  const list = transactions.filter(
-    (t) =>
-      (filter === "all" || (filter === "in" ? t.amount > 0 : t.amount < 0)) &&
-      (!q || t.name.toLowerCase().includes(q)),
-  );
-
-  const groups = useMemo(() => {
-    const out: { day: string; items: typeof list }[] = [];
-    for (const t of list) {
-      const day = t.day ?? "Today";
-      const g = out.find((x) => x.day === day);
-      if (g) g.items.push(t);
-      else out.push({ day, items: [t] });
-    }
-    return out;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [transactions, filter, q]);
+  const preview = transactions.slice(0, 4);
 
   // New sends today show up on today's bar.
   const bars = weeklySpend.map((v, i) => (i === 6 ? v + (spending - seedSpending) : v));
@@ -196,7 +183,7 @@ export function HomeScreen({ onSend, onRequest, onOpenCard, onPickRecipient }: P
         {/* Sheet: part of the page, so it scrolls up with everything else */}
         <div
           data-sheet
-          className="home-sheet relative z-10 mt-6 min-h-[calc(100%-90px)] rounded-t-[32px] px-4 pb-[calc(env(safe-area-inset-bottom)+128px)] pt-2.5 text-ink"
+          className="home-sheet relative z-10 mt-6 rounded-[32px] px-4 pb-6 pt-2.5 text-ink"
         >
           <div className="mx-auto h-1 w-10 rounded-full bg-neutral-300/80" />
 
@@ -245,7 +232,7 @@ export function HomeScreen({ onSend, onRequest, onOpenCard, onPickRecipient }: P
                     initial={{ height: 0 }}
                     animate={{ height: `${Math.max(8, (v / peak) * 100)}%` }}
                     transition={{ type: "spring", stiffness: 160, damping: 20, delay: 0.25 + i * 0.04 }}
-                    className={cn("w-full rounded-full", i === 6 ? "bg-lime" : "bg-neutral-200")}
+                    className={cn("w-full rounded-full", i === 6 ? "bg-lime" : "bg-[#12261d]")}
                     style={{ minHeight: 6 }}
                   />
                 </div>
@@ -266,71 +253,32 @@ export function HomeScreen({ onSend, onRequest, onOpenCard, onPickRecipient }: P
             </div>
           </section>
 
-          {/* Transactions */}
-          <div className="mt-6 flex items-center justify-between px-1 text-neutral-400">
-            <h3 className="text-[15px] font-semibold text-ink">{filterLabel[filter]}</h3>
-            <div className="flex items-center gap-1">
-              <button
-                aria-label="Filter"
-                className={cn("p-1.5 outline-none", filter !== "all" && "text-ink")}
-                onClick={() => setFilter(nextFilter[filter])}
-              >
-                <ListFilter className="size-4" strokeWidth={2.2} />
-              </button>
-              <button
-                aria-label="Search"
-                className="p-1.5 outline-none"
-                onClick={() => {
-                  setSearching((s) => !s);
-                  setQuery("");
-                }}
-              >
-                {searching ? <X className="size-4" strokeWidth={2.2} /> : <Search className="size-4" strokeWidth={2.2} />}
-              </button>
-            </div>
+          {/* Transactions: a short preview, the rest lives in the sheet */}
+          <div className="mt-6 flex items-center justify-between px-1">
+            <h3 className="text-[15px] font-semibold">Transactions</h3>
+            <button className="text-[13px] font-semibold text-neutral-500 outline-none" onClick={() => setShowAll(true)}>
+              See all
+            </button>
           </div>
-          {searching && (
-            <input
-              autoFocus
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search transactions"
-              className="mt-2 h-10 w-full rounded-full bg-white px-4 text-[14px] text-ink shadow-[0_1px_0_rgba(16,24,20,0.04)] outline-none"
-            />
-          )}
-
-          {groups.length === 0 && (
-            <p className="py-10 text-center text-[13px] text-neutral-400">No transactions</p>
-          )}
-          {groups.map((g) => (
-            <div key={g.day}>
-              <p className="mb-2 mt-4 px-1 text-[12px] font-semibold uppercase tracking-wider text-neutral-400">
-                {g.day}
-              </p>
-              <ul className="surface divide-y divide-neutral-100 overflow-hidden">
-                {g.items.map((t) => (
-                  <li
-                    key={t.id}
-                    className="flex items-center gap-3.5 px-4 py-3 transition-colors active:bg-neutral-50"
-                  >
-                    <TxLogo kind={t.kind} avatar={t.avatar} name={t.name} />
-                    <span className="flex-1 truncate text-[15px] font-semibold">{t.name}</span>
-                    <span
-                      className={cn(
-                        "text-[14px] font-semibold tabular-nums",
-                        t.pending ? "text-neutral-400" : t.amount > 0 ? "text-gain" : "text-ink",
-                      )}
-                    >
-                      {t.pending ? "Pending " : ""}
-                      {txAmount(t.amount)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
+          <TxGroups list={preview} />
+          <button
+            data-show-all
+            onClick={() => setShowAll(true)}
+            className="surface mt-3 flex h-12 w-full items-center justify-between px-4 text-[14px] font-semibold outline-none transition-transform active:scale-[0.98]"
+          >
+            Show all transactions
+            <span className="grid size-7 place-items-center rounded-full bg-[#12261d] text-lime">
+              <ArrowRight className="size-4" strokeWidth={2.4} />
+            </span>
+          </button>
         </div>
+
+        <MoreSections spending={spending} />
       </div>
+
+      <AnimatePresence>
+        {showAll && <AllTransactionsSheet transactions={transactions} onClose={() => setShowAll(false)} />}
+      </AnimatePresence>
     </div>
   );
 }

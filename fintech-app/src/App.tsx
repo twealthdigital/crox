@@ -31,6 +31,7 @@ function Shell() {
   const [amount, setAmount] = useState(0);
 
   const [dir, setDir] = useState(0);
+  const [overlay, setOverlay] = useState(false);
   const [focusCard, setFocusCard] = useState<string | null>(null);
   const current = useRef<ScreenKey>("home");
 
@@ -38,6 +39,7 @@ function Shell() {
     const from = current.current;
     const d = isTab(from) && isTab(next) ? Math.sign(tabOrder[next]! - tabOrder[from]!) : 0;
     current.current = next;
+    setOverlay(false);
     setDir(d);
     setScreen(next);
   }, []);
@@ -86,6 +88,7 @@ function Shell() {
                 setMode("request");
                 go("recipients");
               }}
+              onOverlay={setOverlay}
               onPickRecipient={(r) => {
                 setMode("send");
                 setRecipient(r);
@@ -131,7 +134,7 @@ function Shell() {
       </AnimatePresence>
 
       <AnimatePresence>
-        {isTab(screen) && <BottomNav key="nav" active={screen} onNavigate={navigate} />}
+        {isTab(screen) && !overlay && <BottomNav key="nav" active={screen} onNavigate={navigate} />}
       </AnimatePresence>
     </main>
   );
