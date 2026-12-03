@@ -16,8 +16,8 @@ type Props = {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between py-2.5 text-[13px]">
-      <span className="text-neutral-400">{label}</span>
-      <span className="font-semibold text-ink">{value}</span>
+      <span className="text-white/45">{label}</span>
+      <span className="font-semibold text-white">{value}</span>
     </div>
   );
 }
@@ -40,15 +40,15 @@ export function SuccessScreen({ draft, receipt, onClose, onAgain }: Props) {
         initial={{ scale: 0.4, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         transition={{ type: "spring", stiffness: 380, damping: 18 }}
-        className="grid size-20 place-items-center rounded-full bg-white text-[#0e9f2e] shadow-[0_14px_40px_-12px_rgba(0,0,0,0.4)]"
+        className="grid size-20 place-items-center rounded-full bg-gain text-white"
       >
         <Check className="size-10" strokeWidth={3} data-check />
       </motion.span>
 
       <p className="mt-6 text-[36px] font-bold leading-none tracking-tight">{amount}</p>
-      <p className="mt-2 text-[15px] font-medium text-white/90">{headline}</p>
+      <p className="mt-2 text-[15px] font-medium text-white/70">{headline}</p>
       {swap && (
-        <p className="mt-1 text-[13px] text-white/75">
+        <p className="mt-1 text-[13px] text-white/45">
           You received {symbol[draft.to]}
           {formatNumber(draft.receive)}
         </p>
@@ -58,9 +58,9 @@ export function SuccessScreen({ draft, receipt, onClose, onAgain }: Props) {
         initial={{ y: 24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ delay: 0.15, type: "spring", stiffness: 260, damping: 28 }}
-        className="mt-9 w-full rounded-[24px] bg-white px-5 py-3 shadow-[0_18px_44px_-18px_rgba(0,0,0,0.45)]"
+        className="mt-9 w-full"
       >
-        <div className="divide-y divide-neutral-100">
+        <div className="divide-y divide-white/10 border-y border-white/10">
           <Row label="Status" value={draft.kind === "request" ? "Waiting for approval" : "Completed"} />
           <Row label="Reference" value={receipt.ref} />
           <Row label="Date" value={receipt.at} />
@@ -69,13 +69,13 @@ export function SuccessScreen({ draft, receipt, onClose, onAgain }: Props) {
       </motion.div>
 
       <div className="absolute inset-x-6 bottom-[calc(env(safe-area-inset-bottom)+28px)] flex flex-col gap-2.5">
-        <Button data-done onClick={onClose} className="h-12 text-[15px] active:scale-[0.98]">
+        <Button data-done onClick={onClose} className="h-12 bg-white text-[15px] text-ink hover:bg-white/90 active:scale-[0.98]">
           Done
         </Button>
         <Button
           variant="glass"
           onClick={onAgain}
-          className="h-12 bg-black/10 text-[15px] text-white hover:bg-black/15 active:scale-[0.98]"
+          className="h-12 bg-white/10 text-[15px] text-white hover:bg-white/15 active:scale-[0.98]"
         >
           New transfer
         </Button>
