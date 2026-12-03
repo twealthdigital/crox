@@ -19,7 +19,7 @@ export function BottomNav({
   return (
     <nav
       data-nav
-      className="absolute bottom-7 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.45)] ring-1 ring-white/10"
+      className="fixed bottom-[calc(env(safe-area-inset-bottom)+20px)] left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black p-1.5 shadow-[0_10px_30px_rgba(0,0,0,0.45)] ring-1 ring-white/10"
     >
       {items.map(({ key, Icon }) => (
         <button

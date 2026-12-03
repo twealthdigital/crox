@@ -1,73 +1,103 @@
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { PhoneFrame } from "@/components/phone/PhoneFrame";
-import { ScreenSwitcher, type ScreenKey } from "@/components/ScreenSwitcher";
+import { useCallback, useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import type { NavKey } from "@/components/phone/BottomNav";
-import { recipients, type Recipient } from "@/data/people";
-import { useFitScale } from "@/lib/useFitScale";
+import type { Recipient } from "@/data/people";
+import { seedRecipients } from "@/data/people";
+import { StoreProvider, useStore, type Mode } from "@/state/store";
 import { HomeScreen } from "@/screens/home/HomeScreen";
 import { CardsScreen } from "@/screens/cards/CardsScreen";
 import { RecipientsScreen } from "@/screens/recipients/RecipientsScreen";
 import { SendScreen } from "@/screens/send/SendScreen";
 import { SuccessScreen } from "@/screens/success/SuccessScreen";
 
-const PHONE_W = 414;
-const PHONE_H = 868;
+type ScreenKey = "home" | "cards" | "recipients" | "send" | "success";
 
-export default function App() {
+function Shell() {
+  const { completeTransfer } = useStore();
   const [screen, setScreen] = useState<ScreenKey>("home");
-  const [recipient, setRecipient] = useState<Recipient>(recipients[1]);
-  const [amount, setAmount] = useState(286);
-  const scale = useFitScale(PHONE_H, 110);
+  const [mode, setMode] = useState<Mode>("send");
+  const [recipient, setRecipient] = useState<Recipient>(seedRecipients[1]);
+  const [amount, setAmount] = useState(0);
 
-  const navigate = (key: NavKey) => setScreen(key);
+  const go = useCallback((key: ScreenKey) => {
+    window.history.pushState({ screen: key }, "");
+    setScreen(key);
+  }, []);
+
+  useEffect(() => {
+    window.history.replaceState({ screen: "home" }, "");
+    const onPop = (e: PopStateEvent) => setScreen((e.state?.screen as ScreenKey) ?? "home");
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  const navigate = (key: NavKey) => go(key);
 
   return (
-    <main className="stage">
-      <ScreenSwitcher active={screen} onChange={setScreen} />
-
-      <div style={{ width: PHONE_W * scale, height: PHONE_H * scale }}>
-        <div style={{ transform: `scale(${scale})`, transformOrigin: "top left" }}>
-          <PhoneFrame>
-            <motion.div
-              key={screen}
-              className="absolute inset-0"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.18 }}
-            >
-              {screen === "home" && (
-                <HomeScreen onSend={() => setScreen("recipients")} onNavigate={navigate} />
-              )}
-              {screen === "cards" && <CardsScreen onNavigate={navigate} />}
-              {screen === "recipients" && (
-                <RecipientsScreen
-                  onPick={(r) => {
-                    setRecipient(r);
-                    setScreen("send");
-                  }}
-                />
-              )}
-              {screen === "send" && (
-                <SendScreen
-                  recipient={recipient}
-                  onConfirm={(a) => {
-                    setAmount(a);
-                    setScreen("success");
-                  }}
-                />
-              )}
-              {screen === "success" && (
-                <SuccessScreen
-                  amount={amount}
-                  recipient={recipient}
-                  onClose={() => setScreen("home")}
-                />
-              )}
-            </motion.div>
-          </PhoneFrame>
-        </div>
-      </div>
+    <main className="app">
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          key={screen}
+          className="absolute inset-0"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.14 }}
+        >
+          {screen === "home" && (
+            <HomeScreen
+              onSend={() => {
+                setMode("send");
+                go("recipients");
+              }}
+              onRequest={() => {
+                setMode("request");
+                go("recipients");
+              }}
+              onNavigate={navigate}
+            />
+          )}
+          {screen === "cards" && <CardsScreen onNavigate={navigate} />}
+          {screen === "recipients" && (
+            <RecipientsScreen
+              onNavigate={navigate}
+              onPick={(r) => {
+                setRecipient(r);
+                go("send");
+              }}
+            />
+          )}
+          {screen === "send" && (
+            <SendScreen
+              recipient={recipient}
+              mode={mode}
+              onModeChange={setMode}
+              onBack={() => window.history.back()}
+              onConfirm={(a) => {
+                setAmount(a);
+                completeTransfer(mode, a, recipient);
+                go("success");
+              }}
+            />
+          )}
+          {screen === "success" && (
+            <SuccessScreen
+              amount={amount}
+              recipient={recipient}
+              mode={mode}
+              onClose={() => go("home")}
+            />
+          )}
+        </motion.div>
+      </AnimatePresence>
     </main>
+  );
+}
+
+export default function App() {
+  return (
+    <StoreProvider>
+      <Shell />
+    </StoreProvider>
   );
 }

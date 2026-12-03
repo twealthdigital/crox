@@ -19,7 +19,9 @@ body,
 
 body {
   margin: 0;
-  background: var(--color-paper);
+  background: var(--color-ink);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   color: var(--color-ink);

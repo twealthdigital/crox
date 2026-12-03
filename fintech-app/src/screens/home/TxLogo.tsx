@@ -1,4 +1,5 @@
 import { Apple, AtSign, Orbit } from "lucide-react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import type { TxKind } from "@/data/transactions";
 import { cn } from "@/lib/utils";
 
@@ -7,9 +8,28 @@ const styles: Record<TxKind, string> = {
   threads: "bg-black text-white",
   exoplan: "bg-emerald-900 text-emerald-200",
   orange: "bg-orange-500 text-white",
+  person: "bg-neutral-100 text-ink",
 };
 
-export function TxLogo({ kind, className }: { kind: TxKind; className?: string }) {
+export function TxLogo({
+  kind,
+  avatar,
+  name,
+  className,
+}: {
+  kind: TxKind;
+  avatar?: string;
+  name?: string;
+  className?: string;
+}) {
+  if (kind === "person") {
+    return (
+      <Avatar className={cn("size-9 shrink-0", className)}>
+        <AvatarImage src={avatar} />
+        <AvatarFallback>{name?.[0] ?? "?"}</AvatarFallback>
+      </Avatar>
+    );
+  }
   return (
     <span
       className={cn(
