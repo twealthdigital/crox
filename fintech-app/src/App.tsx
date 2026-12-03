@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BottomNav, type NavKey } from "@/components/phone/BottomNav";
 import { PageLoader } from "@/components/CroxLoader";
+import { PushContext } from "@/state/push";
 import type { Recipient } from "@/data/people";
 import { seedRecipients } from "@/data/people";
 import { newReceipt, type Draft, type Receipt } from "@/state/flow";
@@ -83,6 +84,7 @@ function Shell() {
 
   const [dir, setDir] = useState(0);
   const [overlay, setOverlay] = useState(false);
+  const [pushed, setPushed] = useState(false);
   const [loaderOn, setLoaderOn] = useState(false);
   const [focusCard, setFocusCard] = useState<string | null>(null);
   const [coinId, setCoinId] = useState("bitcoin");
@@ -98,6 +100,7 @@ function Shell() {
     const d = isTab(from) && isTab(next) ? Math.sign(tabOrder[next]! - tabOrder[from]!) : 0;
     current.current = next;
     setOverlay(false);
+    setPushed(false);
     setDir(d);
     setScreen(next);
   }, []);
@@ -201,6 +204,13 @@ function Shell() {
 
   return (
     <main className="app">
+      <PushContext.Provider value={setPushed}>
+      {/* The whole page slides left while a header's notifications drawer is out */}
+      <motion.div
+        className={pushed ? "pointer-events-none absolute inset-0" : "absolute inset-0"}
+        animate={{ x: pushed ? "-90%" : 0 }}
+        transition={{ type: "spring", stiffness: 320, damping: 38 }}
+      >
       <AnimatePresence initial={false} custom={dir}>
         <motion.div
           key={screen}
@@ -313,9 +323,11 @@ function Shell() {
           )}
         </motion.div>
       </AnimatePresence>
+      </motion.div>
+      </PushContext.Provider>
 
       <AnimatePresence>
-        {isTab(screen) && !overlay && <BottomNav key="nav" active={screen} onNavigate={navigate} />}
+        {isTab(screen) && !overlay && !pushed && <BottomNav key="nav" active={screen} onNavigate={navigate} />}
       </AnimatePresence>
 
       <PageLoader show={loaderOn} />
