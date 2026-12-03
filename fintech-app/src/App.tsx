@@ -86,6 +86,11 @@ function Shell() {
                 setMode("request");
                 go("recipients");
               }}
+              onPickRecipient={(r) => {
+                setMode("send");
+                setRecipient(r);
+                go("send");
+              }}
               onOpenCard={(id) => {
                 setFocusCard(id);
                 go("cards");
