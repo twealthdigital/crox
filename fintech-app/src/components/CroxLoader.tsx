@@ -10,56 +10,27 @@ export const CROX_BAR1 =
 export const CROX_BAR2 =
   "340.1,419.3 401.7,322.5 291.4,263.1 248.9,220.6 171.9,92.7 110.3,189.5 220.6,248.9 263.1,291.4";
 
-/**
- * The Crox logo with the X sitting in the middle of the C. The two take turns:
- * the C swells while the X eases down, then the X swells while the C eases down.
- */
+/** How small the X is drawn so it can spin inside the C without touching it. */
+export const CROX_INNER = 0.45;
+
+/** The Crox loader: a big C with a small X spinning like a fan inside it. */
 export function CroxLoader({
   size = 112,
   color = LIME,
   cColor = "#ffffff",
-  cut = BG,
 }: {
   size?: number;
   /** The X colour. */
   color?: string;
   /** The C colour. */
   cColor?: string;
-  /** The colour behind it, used for the thin gap where the X crosses the C. */
-  cut?: string;
 }) {
   return (
-    <svg
-      viewBox="0 0 512 512"
-      width={size}
-      height={size}
-      role="img"
-      aria-label="Loading"
-      style={{ overflow: "visible" }}
-    >
-      <g transform="translate(256 256)">
-        <g className="crox-c">
-          <g transform="translate(-256 -256)">
-            <path
-              d={CROX_C}
-              fill="none"
-              stroke={cColor}
-              strokeWidth={56}
-              strokeLinecap="butt"
-            />
-          </g>
-        </g>
-      </g>
+    <svg viewBox="96 96 320 320" width={size} height={size} role="img" aria-label="Loading">
+      <path d={CROX_C} fill="none" stroke={cColor} strokeWidth={56} strokeLinecap="butt" />
       <g transform="translate(256 256)">
         <g className="crox-x">
-          <g
-            transform="translate(-256 -256)"
-            fill={color}
-            stroke={cut}
-            strokeWidth={18}
-            strokeLinejoin="round"
-            style={{ paintOrder: "stroke fill" }}
-          >
+          <g transform={`scale(${CROX_INNER}) translate(-256 -256)`} fill={color}>
             <polygon points={CROX_BAR1} />
             <polygon points={CROX_BAR2} />
           </g>

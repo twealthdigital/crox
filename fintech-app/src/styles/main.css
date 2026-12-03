@@ -36,33 +36,16 @@
   }
 }
 
-/* Crox loader: the C and the X take turns swelling and easing back */
-.crox-c {
-  animation: crox-c 1.7s ease-in-out infinite;
-}
+/* Crox loader: the X spins like a fan inside the C */
 .crox-x {
-  animation: crox-x 1.7s ease-in-out infinite;
+  animation: crox-fan 1.1s cubic-bezier(0.45, 0.2, 0.55, 0.8) infinite;
 }
-@keyframes crox-c {
-  0%,
-  100% {
-    transform: scale(0.9);
-  }
-  50% {
-    transform: scale(1.15);
-  }
-}
-@keyframes crox-x {
-  0%,
-  100% {
-    transform: scale(1.05);
-  }
-  50% {
-    transform: scale(0.8);
+@keyframes crox-fan {
+  to {
+    transform: rotate(360deg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .crox-c,
   .crox-x {
     animation-duration: 3.4s;
   }
