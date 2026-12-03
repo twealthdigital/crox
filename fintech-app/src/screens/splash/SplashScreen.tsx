@@ -4,13 +4,13 @@ import { useEffect, useId, useState } from "react";
  * Crox splash / loading screen.
  *
  * Sequence (ms):
- *   0    – 1000  C zooms in
- *   200  – 1500  X rolls in from the right, like a tire, and settles in the middle of the C
- *   1500 – 1900  X sits in the middle of the C (short pause)
- *   1900 – 3600  X rolls out to the right while shrinking to the size of the lowercase
- *               "r" and "o", revealing "rox" (solid white) behind it
- *   3600 – 4000  short hold on the full wordmark
- *   4000 – 5100  the lowercase x becomes a window: the camera dives into it, the
+ *   0    – 700   C zooms in
+ *   150  – 950   X shrinks down until it fits inside the C
+ *   150  – 2300  X spins like a fan inside the C
+ *   2300 – 3800  X drives out through the opening of the C, still rolling, and
+ *               grows to the size of the lowercase "r" and "o", revealing them
+ *   3800 – 4200  short hold on the full wordmark
+ *   4200 – 5300  the lowercase x becomes a window: the camera dives into it, the
  *               x grows until it fills the whole screen and the home page shows
  *               through it, then the splash is removed
  *
@@ -18,39 +18,39 @@ import { useEffect, useId, useState } from "react";
  * perfect sync (the rolling rotation is always tied to the distance travelled).
  */
 
-const LIME = "#B6FF1A";
+const LIME = "#22B573";
 const BG = "#0A0A0F";
 const WHITE = "#FFFFFF";
 
 const CY = 256; // vertical centre of the logo artwork
 const C_CX = 256; // centre of the C (and of the X when it sits inside it)
-const START_X = 1500; // where the X starts, off-screen right
 const HOME_X = 850; // where the (lowercase-sized) x ends up in the full wordmark
 const HOME_Y = 324; // its centre line, so it sits on the same baseline as "r" and "o"
+const X_SCALE_START = 1.15; // size of the X as it appears
+const X_SCALE_FAN = 0.45; // small enough to spin inside the C without touching it
 const X_SCALE_END = 0.582; // shrinks to the same height as "r" and "o"
 const WORD_CX = 521; // horizontal centre of the full wordmark
 // Whole turns only, so the X always lands upright (it is symmetric every 180°).
-const TURNS_IN = 2; // full rotations while rolling in
-const TURNS_OUT = 1; // full rotations while rolling out
+const TURNS = 6; // full rotations from first spin to final resting place
 
 const K_IN = 1.9; // camera zoom while the C + X are close up
 const K_OUT = 1.1; // camera zoom for the final wordmark
 const K_START = 0.35;
 
 const T = {
-  zoomEnd: 1000,
-  rollInStart: 200,
-  rollInEnd: 1500,
-  rollOutStart: 1900,
-  rollOutEnd: 3600,
-  expandStart: 4000,
-  end: 5100,
+  zoomEnd: 700,
+  shrinkStart: 150,
+  shrinkEnd: 950,
+  rollOutStart: 2300,
+  rollOutEnd: 3800,
+  expandStart: 4200,
+  end: 5300,
 };
 
 // The x is a window onto the home page. Its centre crossing is a solid area of
 // about this radius (in logo units), which is what finally covers the screen.
 const X_CORE_R = 26;
-const HOLE_OPEN = 0.8; // the opening is 80% of the x, leaving a lime rim around it
+const HOLE_OPEN = 0.8; // the opening is 80% of the x, leaving a green rim around it
 
 const BAR1 =
   "340.1,92.7 401.7,189.5 291.4,248.9 248.9,291.4 171.9,419.3 110.3,322.5 220.6,263.1 263.1,220.6";
@@ -60,7 +60,6 @@ const BAR2 =
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const easeOutCubic = (t: number) => 1 - Math.pow(1 - t, 3);
-const easeOutQuad = (t: number) => 1 - (1 - t) * (1 - t);
 const easeInOutCubic = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const easeInOutQuart = (t: number) =>
@@ -96,17 +95,14 @@ function frame(t: number) {
   }
   const hole = HOLE_OPEN * easeOutCubic(clamp(ex / 0.35));
 
-  // ---- X position + rotation (rotation is proportional to distance rolled) ----
-  const inP = easeOutQuad(clamp((t - T.rollInStart) / (T.rollInEnd - T.rollInStart)));
-  let xc = lerp(START_X, C_CX, inP);
-  let rot = -360 * TURNS_IN * ((START_X - xc) / (START_X - C_CX));
-  if (t >= T.rollOutStart) {
-    xc = lerp(C_CX, HOME_X, out);
-    rot = -360 * TURNS_IN + 360 * TURNS_OUT * ((xc - C_CX) / (HOME_X - C_CX));
-  }
+  // ---- X size, position + rotation -----------------------------------
+  // one continuous ease, so the fan spins up inside the C and settles as it parks
+  const rot = 360 * TURNS * easeInOutCubic(clamp((t - T.shrinkStart) / (T.rollOutEnd - T.shrinkStart)));
+  const shrink = easeInOutCubic(clamp((t - T.shrinkStart) / (T.shrinkEnd - T.shrinkStart)));
+  const xc = lerp(C_CX, HOME_X, out);
 
   // ---- reveal "rox" behind the X as it rolls out ---------------------
-  const scale = lerp(1, X_SCALE_END, out);
+  const scale = t < T.rollOutStart ? lerp(X_SCALE_START, X_SCALE_FAN, shrink) : lerp(X_SCALE_FAN, X_SCALE_END, out);
   const yc = lerp(CY, HOME_Y, out);
   let reveal = -Infinity;
   if (t >= T.rollOutStart) reveal = out >= 1 ? Infinity : xc - 105 * scale;
@@ -123,7 +119,7 @@ function frame(t: number) {
     rot,
     reveal,
     cOpacity: clamp(t / 350),
-    xOpacity: t >= T.rollInStart ? 1 : 0,
+    xOpacity: clamp((t - T.shrinkStart) / 250),
   };
 }
 
@@ -244,7 +240,7 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
           </g>
         </g>
 
-        {/* the lime x, with the same window cut out of it so it becomes a growing rim */}
+        {/* the green x, with the same window cut out of it so it becomes a growing rim */}
         <g mask={`url(#${holeId})`}>
           <g transform={sceneTransform}>
             {/* X */}

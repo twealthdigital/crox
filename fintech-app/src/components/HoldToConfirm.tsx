@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 const THUMB = 56;
 const PAD = 4;
-const GREEN = "#17d52b";
+const GREEN = "#22b573";
 const DONE_AT = 0.85;
 const LOADING_MS = 1500;
 
@@ -82,7 +82,7 @@ export function HoldToConfirm({ label, enabled, onConfirm }: Props) {
       <motion.div
         aria-hidden
         className="absolute inset-y-0 left-0 rounded-full"
-        style={{ width: fillWidth, opacity: fillOpacity, background: "rgba(23,213,43,0.3)" }}
+        style={{ width: fillWidth, opacity: fillOpacity, background: "rgba(34,181,115,0.3)" }}
       />
 
       <motion.span

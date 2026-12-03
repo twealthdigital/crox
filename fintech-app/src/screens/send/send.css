@@ -33,7 +33,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 50%, rgba(23, 213, 43, 0.5), rgba(23, 213, 43, 0) 70%);
+  background: radial-gradient(circle at 50% 50%, rgba(34,181,115, 0.5), rgba(34,181,115, 0) 70%);
   opacity: 0;
   transition: opacity 0.35s ease-out;
   pointer-events: none;

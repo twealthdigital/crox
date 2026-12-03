@@ -12,7 +12,7 @@ export function Sparkline({ data, className }: { data: number[]; className?: str
       <polyline
         points={pts}
         fill="none"
-        stroke={up ? "#0e9f2e" : "#e5484d"}
+        stroke={up ? "#178a5a" : "#e5484d"}
         strokeWidth={2}
         strokeLinecap="round"
         strokeLinejoin="round"

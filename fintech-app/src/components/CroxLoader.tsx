@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
 
-export const CROX_LIME = "#B6FF1A";
+export const CROX_LIME = "#22B573";
 export const CROX_BG = "#0A0A0F";
 const LIME = CROX_LIME;
 const BG = CROX_BG;

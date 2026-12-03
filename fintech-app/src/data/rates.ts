@@ -16,7 +16,7 @@ export type CurInfo = {
 };
 
 const fiat: CurInfo[] = [
-  { code: "USD", name: "US Dollar", symbol: "$", perUsd: 1, color: "#17a82a", glyph: "$", kind: "fiat", decimals: 2 },
+  { code: "USD", name: "US Dollar", symbol: "$", perUsd: 1, color: "#1b9466", glyph: "$", kind: "fiat", decimals: 2 },
   { code: "EUR", name: "Euro", symbol: "€", perUsd: 0.92, color: "#2f6bff", glyph: "€", kind: "fiat", decimals: 2 },
   { code: "GBP", name: "British Pound", symbol: "£", perUsd: 0.79, color: "#c8102e", glyph: "£", kind: "fiat", decimals: 2 },
   { code: "NGN", name: "Nigerian Naira", symbol: "₦", perUsd: 1550, color: "#0b8a4d", glyph: "₦", kind: "fiat", decimals: 2 },

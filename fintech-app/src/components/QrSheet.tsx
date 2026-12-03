@@ -148,7 +148,7 @@ export function QrSheet({ open, onClose, initial = "show", allowScan = true, lab
           className="flex flex-col items-center pb-2"
         >
           <div className="relative size-[240px] overflow-hidden rounded-[24px] bg-ink">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(23,213,43,0.14),transparent_70%)]" />
+            <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(34,181,115,0.14),transparent_70%)]" />
             {[
               "left-4 top-4 border-l-[3px] border-t-[3px] rounded-tl-[12px]",
               "right-4 top-4 border-r-[3px] border-t-[3px] rounded-tr-[12px]",
@@ -159,7 +159,7 @@ export function QrSheet({ open, onClose, initial = "show", allowScan = true, lab
             ))}
             {!found ? (
               <motion.span
-                className="absolute inset-x-6 h-0.5 rounded-full bg-lime shadow-[0_0_14px_3px_rgba(23,213,43,0.6)]"
+                className="absolute inset-x-6 h-0.5 rounded-full bg-lime shadow-[0_0_14px_3px_rgba(34,181,115,0.6)]"
                 initial={{ top: "14%" }}
                 animate={{ top: ["14%", "84%", "14%"] }}
                 transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}

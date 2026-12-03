@@ -49,7 +49,7 @@ export function ProcessingScreen({ draft, onDone }: { draft: Draft; onDone: () =
           aria-valuenow={Math.round(target)}
           className="mt-5 h-2 w-full overflow-hidden rounded-full bg-white/10"
         >
-          <motion.div className="h-full rounded-full shadow-[0_0_16px_rgba(182,255,26,0.55)]" style={{ width, background: CROX_LIME }} />
+          <motion.div className="h-full rounded-full shadow-[0_0_16px_rgba(34,181,115,0.45)]" style={{ width, background: CROX_LIME }} />
         </div>
         <div aria-live="polite" className="mt-5 h-5 w-full">
           <AnimatePresence mode="wait">

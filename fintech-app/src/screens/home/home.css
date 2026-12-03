@@ -1,6 +1,6 @@
 .home-bg {
   background:
-    radial-gradient(560px 360px at 0% -8%, rgba(23, 213, 43, 0.2), transparent 65%),
+    radial-gradient(560px 360px at 0% -8%, rgba(34,181,115, 0.2), transparent 65%),
     radial-gradient(480px 300px at 105% 18%, rgba(31, 163, 255, 0.22), transparent 70%),
     linear-gradient(180deg, #0a1511 0%, #0c1319 55%, #0e1216 100%);
 }

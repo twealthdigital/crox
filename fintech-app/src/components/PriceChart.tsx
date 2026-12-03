@@ -21,7 +21,7 @@ export function PriceChart({ data, onScrub, className }: Props) {
   const span = max - min || 1;
   const n = data.length;
   const up = data[n - 1] >= data[0];
-  const color = up ? "#17d52b" : "#ff6b70";
+  const color = up ? "#22b573" : "#ff6b70";
   const y = (v: number) => 6 + (1 - (v - min) / span) * 88;
   const line = data.map((v, i) => `${i === 0 ? "M" : "L"}${((i / (n - 1)) * 100).toFixed(2)} ${y(v).toFixed(2)}`).join(" ");
 
