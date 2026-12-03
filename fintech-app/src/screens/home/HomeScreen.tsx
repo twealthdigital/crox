@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { ArrowLeft, Bell, ListFilter, Search, X } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Bell, ListFilter, Search, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { WhiteSheet } from "@/components/phone/WhiteSheet";
-import { BottomNav, type NavKey } from "@/components/phone/BottomNav";
+import { CardPeek } from "./CardPeek";
 import { currentUser } from "@/data/people";
 import { money, txAmount } from "@/lib/format";
 import { useStore } from "@/state/store";
@@ -14,15 +14,15 @@ import "./home.css";
 type Props = {
   onSend: () => void;
   onRequest: () => void;
-  onNavigate: (key: NavKey) => void;
+  onOpenCard: (id: string) => void;
 };
 
 type Filter = "all" | "in" | "out";
 const filterLabel: Record<Filter, string> = { all: "Transactions", in: "Income", out: "Spending" };
 const nextFilter: Record<Filter, Filter> = { all: "in", in: "out", out: "all" };
 
-export function HomeScreen({ onSend, onRequest, onNavigate }: Props) {
-  const { balance, spending, transactions, recipients, unread, clearUnread } = useStore();
+export function HomeScreen({ onSend, onRequest, onOpenCard }: Props) {
+  const { balance, spending, transactions, recipients, cards, unread, clearUnread } = useStore();
   const [filter, setFilter] = useState<Filter>("all");
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
@@ -71,40 +71,42 @@ export function HomeScreen({ onSend, onRequest, onNavigate }: Props) {
       )}
 
       <section className="relative mt-6 shrink-0 px-6">
-        <p className="text-[13px] font-medium text-white/50">Total balance</p>
-        <p className="mt-1 flex items-baseline gap-1.5" data-balance>
+        <p className="text-[13px] font-medium tracking-wide text-white/55">Total balance</p>
+        <p className="mt-1 flex items-baseline gap-1.5" data-balance style={{ fontVariantNumeric: "tabular-nums" }}>
           <span className="text-[30px] font-semibold">$</span>
           <span className="text-[46px] font-bold leading-none tracking-tight">{whole}</span>
           <span className="text-[22px] font-semibold text-white/45">.{cents}</span>
         </p>
-        <div className="mt-4 flex gap-2">
+        <div className="mt-5 flex gap-2.5">
           <Button
             data-action="send"
             variant="light"
             size="pill"
-            className="gap-2 pl-1.5 pr-4"
+            className="h-11 gap-2.5 pl-1.5 pr-5 text-[14px] active:scale-[0.97]"
             onClick={onSend}
           >
-            <span className="grid size-6 place-items-center rounded-full bg-ink text-white">
-              <ArrowLeft className="size-3.5" strokeWidth={2.6} />
+            <span className="grid size-8 place-items-center rounded-full bg-ink text-white">
+              <ArrowUpRight className="size-4" strokeWidth={2.6} />
             </span>
             Send
           </Button>
-          <Button variant="glass" size="pill" className="bg-white/[0.12]" onClick={onRequest}>
+          <Button
+            variant="glass"
+            size="pill"
+            className="h-11 gap-2 bg-white/[0.12] px-5 text-[14px] active:scale-[0.97]"
+            onClick={onRequest}
+          >
+            <ArrowDownLeft className="size-4" strokeWidth={2.4} />
             Request
           </Button>
         </div>
 
-        <div className="absolute right-0 top-0 h-[150px] w-[64px]" aria-hidden>
-          <span className="home-strip" style={{ right: 38, background: "var(--color-card-yellow)" }} />
-          <span className="home-strip" style={{ right: 20, top: 6, height: "96%", background: "var(--color-card-mint)" }} />
-          <span className="home-strip" style={{ right: 0, top: 12, height: "92%", background: "var(--color-card-blue)" }} />
-        </div>
+        <CardPeek cards={cards} onOpen={onOpenCard} />
       </section>
 
       <section
         data-spending
-        className="mx-5 mt-5 flex h-[70px] shrink-0 items-center justify-between rounded-2xl bg-white/[0.07] px-4 backdrop-blur"
+        className="home-glass relative z-10 mx-5 mt-5 flex h-[72px] shrink-0 items-center justify-between rounded-[22px] px-4 ring-1 ring-white/10"
       >
         <div>
           <p className="text-[13px] font-medium text-white/50">Spending</p>
@@ -121,7 +123,7 @@ export function HomeScreen({ onSend, onRequest, onNavigate }: Props) {
         </div>
       </section>
 
-      <WhiteSheet className="mt-5">
+      <WhiteSheet className="mt-6">
         <div className="flex shrink-0 items-center justify-between px-5 pb-2 pt-4 text-neutral-400">
           <button
             aria-label="Filter"
@@ -151,17 +153,17 @@ export function HomeScreen({ onSend, onRequest, onNavigate }: Props) {
             className="mx-5 mb-2 h-9 shrink-0 rounded-full bg-neutral-100 px-4 text-[13px] text-ink outline-none"
           />
         )}
-        <ul className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-28">
+        <ul className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-[calc(env(safe-area-inset-bottom)+110px)]">
           {list.length === 0 && (
             <li className="px-5 py-8 text-center text-[13px] text-neutral-400">No transactions</li>
           )}
           {list.map((t) => (
-            <li key={t.id} className="flex items-center gap-3 px-5 py-[11px]">
+            <li key={t.id} className="mx-2 flex items-center gap-3.5 rounded-2xl px-3 py-[11px] transition-colors active:bg-neutral-100">
               <TxLogo kind={t.kind} avatar={t.avatar} name={t.name} />
               <span className="flex-1 truncate text-[15px] font-semibold">{t.name}</span>
               <span
                 className={cn(
-                  "text-[14px] font-medium",
+                  "text-[14px] font-semibold tabular-nums",
                   t.pending ? "text-neutral-400" : t.amount > 0 ? "text-emerald-500" : "text-ink",
                 )}
               >
@@ -173,7 +175,6 @@ export function HomeScreen({ onSend, onRequest, onNavigate }: Props) {
         </ul>
       </WhiteSheet>
 
-      <BottomNav active="home" onNavigate={onNavigate} />
     </div>
   );
 }

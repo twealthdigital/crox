@@ -40,3 +40,12 @@
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.85);
 }
+
+.bank-card-focus {
+  animation: card-focus 900ms ease-out 1;
+}
+@keyframes card-focus {
+  0% { transform: scale(0.97); }
+  45% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}

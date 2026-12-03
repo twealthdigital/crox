@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import type { NavKey } from "@/components/phone/BottomNav";
+import { BottomNav, type NavKey } from "@/components/phone/BottomNav";
 import type { Recipient } from "@/data/people";
 import { seedRecipients } from "@/data/people";
 import { StoreProvider, useStore, type Mode } from "@/state/store";
@@ -13,6 +13,16 @@ import { SplashScreen } from "@/screens/splash/SplashScreen";
 
 type ScreenKey = "home" | "cards" | "recipients" | "send" | "success";
 
+// Tab order drives slide direction: moving right slides pages left, and vice versa.
+const tabOrder: Partial<Record<ScreenKey, number>> = { recipients: 0, home: 1, cards: 2 };
+const isTab = (k: ScreenKey): k is NavKey => k in tabOrder;
+
+const slide = {
+  enter: (d: number) => (d === 0 ? { opacity: 0 } : { x: d > 0 ? "100%" : "-100%" }),
+  center: { x: 0, opacity: 1 },
+  exit: (d: number) => (d === 0 ? { opacity: 0 } : { x: d > 0 ? "-28%" : "28%", opacity: 0.4 }),
+};
+
 function Shell() {
   const { completeTransfer } = useStore();
   const [screen, setScreen] = useState<ScreenKey>("home");
@@ -20,30 +30,51 @@ function Shell() {
   const [recipient, setRecipient] = useState<Recipient>(seedRecipients[1]);
   const [amount, setAmount] = useState(0);
 
-  const go = useCallback((key: ScreenKey) => {
-    window.history.pushState({ screen: key }, "");
-    setScreen(key);
+  const [dir, setDir] = useState(0);
+  const [focusCard, setFocusCard] = useState<string | null>(null);
+  const current = useRef<ScreenKey>("home");
+
+  const show = useCallback((next: ScreenKey) => {
+    const from = current.current;
+    const d = isTab(from) && isTab(next) ? Math.sign(tabOrder[next]! - tabOrder[from]!) : 0;
+    current.current = next;
+    setDir(d);
+    setScreen(next);
   }, []);
+
+  const go = useCallback(
+    (key: ScreenKey) => {
+      window.history.pushState({ screen: key }, "");
+      show(key);
+    },
+    [show],
+  );
 
   useEffect(() => {
     window.history.replaceState({ screen: "home" }, "");
-    const onPop = (e: PopStateEvent) => setScreen((e.state?.screen as ScreenKey) ?? "home");
+    const onPop = (e: PopStateEvent) => show((e.state?.screen as ScreenKey) ?? "home");
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, []);
+  }, [show]);
 
-  const navigate = (key: NavKey) => go(key);
+  const navigate = (key: NavKey) => {
+    if (key === screen) return;
+    if (key !== "cards") setFocusCard(null);
+    go(key);
+  };
 
   return (
     <main className="app">
-      <AnimatePresence mode="wait" initial={false}>
+      <AnimatePresence initial={false} custom={dir}>
         <motion.div
           key={screen}
           className="absolute inset-0"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.14 }}
+          custom={dir}
+          variants={slide}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          transition={{ duration: dir === 0 ? 0.18 : 0.46, ease: [0.32, 0.72, 0, 1] }}
         >
           {screen === "home" && (
             <HomeScreen
@@ -55,13 +86,15 @@ function Shell() {
                 setMode("request");
                 go("recipients");
               }}
-              onNavigate={navigate}
+              onOpenCard={(id) => {
+                setFocusCard(id);
+                go("cards");
+              }}
             />
           )}
-          {screen === "cards" && <CardsScreen onNavigate={navigate} />}
+          {screen === "cards" && <CardsScreen focusId={focusCard} />}
           {screen === "recipients" && (
             <RecipientsScreen
-              onNavigate={navigate}
               onPick={(r) => {
                 setRecipient(r);
                 go("send");
@@ -90,6 +123,10 @@ function Shell() {
             />
           )}
         </motion.div>
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {isTab(screen) && <BottomNav key="nav" active={screen} onNavigate={navigate} />}
       </AnimatePresence>
     </main>
   );

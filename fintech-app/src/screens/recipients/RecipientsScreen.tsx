@@ -5,17 +5,15 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BottomSheet } from "@/components/BottomSheet";
 import { WhiteSheet } from "@/components/phone/WhiteSheet";
-import { BottomNav, type NavKey } from "@/components/phone/BottomNav";
 import { accounts, type Account, type Recipient } from "@/data/people";
 import { useStore } from "@/state/store";
 import "./recipients.css";
 
 type Props = {
   onPick: (r: Recipient) => void;
-  onNavigate: (key: NavKey) => void;
 };
 
-export function RecipientsScreen({ onPick, onNavigate }: Props) {
+export function RecipientsScreen({ onPick }: Props) {
   const { recipients, addRecipient } = useStore();
   const [tab, setTab] = useState("all");
   const [searching, setSearching] = useState(false);
@@ -145,8 +143,6 @@ export function RecipientsScreen({ onPick, onNavigate }: Props) {
           </Button>
         </div>
       </BottomSheet>
-
-      <BottomNav active="recipients" onNavigate={onNavigate} />
     </div>
   );
 }

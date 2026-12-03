@@ -1,8 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CreditCard, Settings, Snowflake } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BottomSheet } from "@/components/BottomSheet";
-import { BottomNav, type NavKey } from "@/components/phone/BottomNav";
 import { useStore } from "@/state/store";
 import { cn } from "@/lib/utils";
 import "./cards.css";
@@ -25,10 +24,21 @@ function Switch({ on, onChange }: { on: boolean; onChange: (v: boolean) => void 
   );
 }
 
-export function CardsScreen({ onNavigate }: { onNavigate: (key: NavKey) => void }) {
+export function CardsScreen({ focusId }: { focusId?: string | null }) {
   const { cards, updateCard, orderCard } = useStore();
   const [editing, setEditing] = useState<string | null>(null);
   const editCard = cards.find((c) => c.id === editing);
+
+  // Arriving from a home-screen card: scroll that card into view once the page has slid in.
+  useEffect(() => {
+    if (!focusId) return;
+    const t = window.setTimeout(() => {
+      document
+        .querySelector(`[data-bank-card="${focusId}"]`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 380);
+    return () => window.clearTimeout(t);
+  }, [focusId]);
 
   return (
     <div className="cards-bg relative flex h-full w-full flex-col text-white">
@@ -50,7 +60,7 @@ export function CardsScreen({ onNavigate }: { onNavigate: (key: NavKey) => void 
           <article
             key={c.id}
             data-bank-card={c.id}
-            className={cn("bank-card shrink-0 transition-opacity", c.frozen && "opacity-60")}
+            className={cn("bank-card shrink-0 transition-opacity", c.frozen && "opacity-60", focusId === c.id && "bank-card-focus")}
             style={{ background: c.bg, boxShadow: `0 24px 40px -18px ${c.glow}` }}
           >
             <div className="relative flex items-start justify-between p-4 text-[13px] font-medium text-black/45">
@@ -118,8 +128,6 @@ export function CardsScreen({ onNavigate }: { onNavigate: (key: NavKey) => void 
           </div>
         )}
       </BottomSheet>
-
-      <BottomNav active="cards" onNavigate={onNavigate} />
     </div>
   );
 }
