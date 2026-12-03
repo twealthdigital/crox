@@ -1,0 +1,14 @@
+.home-bg {
+  background:
+    radial-gradient(520px 320px at 10% -5%, rgba(74, 98, 108, 0.55), transparent 70%),
+    radial-gradient(420px 260px at 100% 20%, rgba(31, 163, 255, 0.12), transparent 70%),
+    var(--color-ink);
+}
+
+.home-strip {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: 18px;
+  border-radius: 10px 0 0 10px;
+}

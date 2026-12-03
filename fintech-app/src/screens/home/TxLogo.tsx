@@ -1,0 +1,27 @@
+import { Apple, AtSign, Orbit } from "lucide-react";
+import type { TxKind } from "@/data/transactions";
+import { cn } from "@/lib/utils";
+
+const styles: Record<TxKind, string> = {
+  apple: "bg-black text-white",
+  threads: "bg-black text-white",
+  exoplan: "bg-emerald-900 text-emerald-200",
+  orange: "bg-orange-500 text-white",
+};
+
+export function TxLogo({ kind, className }: { kind: TxKind; className?: string }) {
+  return (
+    <span
+      className={cn(
+        "grid size-9 shrink-0 place-items-center rounded-full",
+        styles[kind],
+        className,
+      )}
+    >
+      {kind === "apple" && <Apple className="size-[18px]" fill="currentColor" strokeWidth={0} />}
+      {kind === "threads" && <AtSign className="size-[18px]" strokeWidth={2.4} />}
+      {kind === "exoplan" && <span className="text-[11px] font-bold">31</span>}
+      {kind === "orange" && <Orbit className="size-[18px]" strokeWidth={2.4} />}
+    </span>
+  );
+}

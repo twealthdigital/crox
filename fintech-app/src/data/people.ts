@@ -1,0 +1,32 @@
+import me from "@/assets/avatars/me.svg";
+import sarah from "@/assets/avatars/sarah.svg";
+import pavlo from "@/assets/avatars/pavlo.svg";
+import jordan from "@/assets/avatars/jordan.svg";
+import chris from "@/assets/avatars/chris.svg";
+import emily from "@/assets/avatars/emily.svg";
+import taylor from "@/assets/avatars/taylor.svg";
+import gigi from "@/assets/avatars/gigi.svg";
+import bella from "@/assets/avatars/bella.svg";
+
+export type Recipient = {
+  id: string;
+  name: string;
+  handle: string;
+  avatar: string;
+};
+
+export const currentUser = { name: "Fortune", avatar: me };
+
+export const recipients: Recipient[] = [
+  { id: "sarah", name: "Sarah", handle: "@sarahsdesign", avatar: sarah },
+  { id: "pavlo", name: "Pavlo", handle: "@designwithpavlo", avatar: pavlo },
+  { id: "jordan", name: "Jordan", handle: "@jordan.creative", avatar: jordan },
+  { id: "chris", name: "Chris", handle: "@chrisgraphics", avatar: chris },
+  { id: "emily", name: "Emily", handle: "@emilyartist", avatar: emily },
+  { id: "taylor", name: "Taylor", handle: "@taylorcreates", avatar: taylor },
+];
+
+export const accounts = [
+  { id: "gigi", name: "Gigi Hadid", bank: "Chase 2983", avatar: gigi },
+  { id: "bella", name: "Bella Hadid", bank: "Mastercard 9283", avatar: bella },
+];

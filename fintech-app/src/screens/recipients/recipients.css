@@ -1,0 +1,9 @@
+.recipients-bg {
+  background:
+    radial-gradient(520px 300px at 50% -10%, rgba(74, 98, 108, 0.35), transparent 70%),
+    var(--color-ink);
+}
+
+.recipient-avatar {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08);
+}

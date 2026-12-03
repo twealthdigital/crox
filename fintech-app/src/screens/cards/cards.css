@@ -1,0 +1,41 @@
+.cards-bg {
+  background:
+    radial-gradient(500px 300px at 90% 0%, rgba(255, 232, 26, 0.08), transparent 70%),
+    var(--color-ink);
+}
+
+.bank-card {
+  position: relative;
+  height: 180px;
+  border-radius: 22px;
+  overflow: hidden;
+}
+
+.bank-card::before {
+  content: "";
+  position: absolute;
+  left: -40px;
+  top: -70px;
+  width: 260px;
+  height: 260px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.bank-toggle {
+  position: relative;
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.3);
+}
+
+.bank-toggle > span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+}
