@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bell, ChevronLeft, X } from "lucide-react";
 import { NotificationsPanel } from "@/screens/home/NotificationsPanel";
@@ -12,10 +12,13 @@ export function FlowHeader({
   title,
   onBack,
   hideBack,
+  action,
 }: {
   title: string;
   onBack: () => void;
   hideBack?: boolean;
+  /** An extra round button that sits beside the bell. */
+  action?: ReactNode;
 }) {
   const { transactions, unread, clearUnread } = useStore();
   const [open, setOpen] = useState(false);
@@ -44,21 +47,27 @@ export function FlowHeader({
         </button>
       )}
 
-      <h1 className="text-[16px] font-semibold tracking-tight">{title}</h1>
+      {/* Centred on the screen whatever sits at either end */}
+      <h1 className="pointer-events-none absolute inset-x-0 bottom-3 grid h-9 place-items-center text-[16px] font-semibold tracking-tight">
+        {title}
+      </h1>
 
-      <button
-        aria-label={open ? "Close notifications" : "Notifications"}
-        data-bell
-        onClick={toggle}
-        className="relative z-[70] grid size-9 place-items-center rounded-full bg-white/10 outline-none transition-transform active:scale-90"
-      >
-        {open ? (
-          <X className="size-[18px] text-white/85" strokeWidth={2.2} />
-        ) : (
-          <Bell className="size-[18px] text-white/85" strokeWidth={2} />
-        )}
-        {!open && unread > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-lime" />}
-      </button>
+      <div className="relative z-[70] flex items-center gap-2">
+        {action}
+        <button
+          aria-label={open ? "Close notifications" : "Notifications"}
+          data-bell
+          onClick={toggle}
+          className="relative grid size-9 place-items-center rounded-full bg-white/10 outline-none transition-transform active:scale-90"
+        >
+          {open ? (
+            <X className="size-[18px] text-white/85" strokeWidth={2.2} />
+          ) : (
+            <Bell className="size-[18px] text-white/85" strokeWidth={2} />
+          )}
+          {!open && unread > 0 && <span className="absolute right-1.5 top-1.5 size-2 rounded-full bg-lime" />}
+        </button>
+      </div>
 
       <AnimatePresence>
         {open && (

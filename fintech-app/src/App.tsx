@@ -13,6 +13,8 @@ type ScreenKey =
   | "home"
   | "cards"
   | "transfer"
+  | "coin"
+  | "recipients"
   | "send"
   | "swap"
   | "review"
@@ -24,6 +26,8 @@ type ScreenKey =
 const loaders = {
   cards: () => import("@/screens/cards/CardsScreen"),
   transfer: () => import("@/screens/transfer/TransferScreen"),
+  coin: () => import("@/screens/coin/CoinScreen"),
+  recipients: () => import("@/screens/recipients/RecipientsScreen"),
   send: () => import("@/screens/send/SendScreen"),
   swap: () => import("@/screens/swap/SwapScreen"),
   review: () => import("@/screens/review/ReviewScreen"),
@@ -81,6 +85,9 @@ function Shell() {
   const [overlay, setOverlay] = useState(false);
   const [loaderOn, setLoaderOn] = useState(false);
   const [focusCard, setFocusCard] = useState<string | null>(null);
+  const [coinId, setCoinId] = useState("bitcoin");
+  /** Which currencies the swap page opens with (Buy and Swap on a coin set this). */
+  const [swapPair, setSwapPair] = useState<{ from: string; to: string } | null>(null);
   const current = useRef<ScreenKey>("home");
   const idx = useRef(0); // position in our own history, so Back knows whether there is anywhere to go
   const busy = useRef(false);
@@ -164,6 +171,12 @@ function Shell() {
     void go(key);
   };
 
+  /** Opens Swap, optionally with a currency pair already chosen. */
+  const openSwap = (pair?: { from: string; to: string }) => {
+    setSwapPair(pair ?? null);
+    void go("swap");
+  };
+
   const toPin = useCallback(() => void go("pin"), [go]);
   const toProcessing = useCallback(() => void go("processing", "replace"), [go]);
 
@@ -203,13 +216,13 @@ function Shell() {
             <HomeScreen
               onSend={() => {
                 setMode("send");
-                void go("transfer");
+                void go("recipients");
               }}
               onRequest={() => {
                 setMode("request");
-                void go("transfer");
+                void go("recipients");
               }}
-              onSwap={() => void go("swap")}
+              onSwap={() => openSwap()}
               onOverlay={setOverlay}
               onPickRecipient={(r) => {
                 setMode("send");
@@ -225,13 +238,39 @@ function Shell() {
           {screen === "cards" && loaded.cards && <loaded.cards.CardsScreen focusId={focusCard} />}
           {screen === "transfer" && loaded.transfer && (
             <loaded.transfer.TransferScreen
+              onOpenCoin={(id) => {
+                setCoinId(id);
+                void go("coin");
+              }}
+              onScanned={(r) => {
+                setMode("send");
+                setRecipient(r);
+                void go("send");
+              }}
+              onBack={goBack}
+            />
+          )}
+          {screen === "coin" && loaded.coin && (
+            <loaded.coin.CoinScreen
+              coinId={coinId}
+              onBack={goBack}
+              onBuy={(symbol) => openSwap({ from: "USD", to: symbol })}
+              onSwap={(symbol) => openSwap({ from: symbol, to: "USD" })}
+              onSend={() => {
+                setMode("send");
+                void go("recipients");
+              }}
+            />
+          )}
+          {screen === "recipients" && loaded.recipients && (
+            <loaded.recipients.RecipientsScreen
               mode={mode}
               onModeChange={setMode}
               onPick={(r) => {
                 setRecipient(r);
                 void go("send");
               }}
-              onSwap={() => void go("swap")}
+              onSwap={() => openSwap()}
               onBack={goBack}
             />
           )}
@@ -244,7 +283,14 @@ function Shell() {
               onConfirm={(amount) => startDraft({ kind: mode, amount, recipient })}
             />
           )}
-          {screen === "swap" && loaded.swap && <loaded.swap.SwapScreen onBack={goBack} onConfirm={startDraft} />}
+          {screen === "swap" && loaded.swap && (
+            <loaded.swap.SwapScreen
+              initialFrom={swapPair?.from}
+              initialTo={swapPair?.to}
+              onBack={goBack}
+              onConfirm={startDraft}
+            />
+          )}
           {screen === "review" && draft && loaded.review && (
             <loaded.review.ReviewScreen draft={draft} onBack={goBack} onConfirm={toPin} />
           )}
@@ -261,7 +307,7 @@ function Shell() {
               onClose={() => leaveSuccess("home")}
               onAgain={() => {
                 setMode("send");
-                leaveSuccess("transfer");
+                leaveSuccess("recipients");
               }}
             />
           )}

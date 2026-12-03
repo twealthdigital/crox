@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { seedBalance, seedSpending, seedTransactions, type Transaction } from "@/data/transactions";
 import { newCardPalette, seedCards, type BankCard } from "@/data/cards";
 import { seedRecipients, type Recipient } from "@/data/people";
-import type { Cur, Foreign } from "@/data/rates";
+import { perUsd, roundTo, seedWallets, type Cur } from "@/data/rates";
 
 export type Mode = "send" | "request";
 
@@ -12,7 +12,8 @@ type Store = {
   transactions: Transaction[];
   cards: BankCard[];
   recipients: Recipient[];
-  wallets: Record<Foreign, number>;
+  /** Everything held besides the USD balance: other currencies and coins, by code. */
+  wallets: Record<Cur, number>;
   unread: number;
   clearUnread: () => void;
   addRecipient: (name: string, handle: string) => Recipient;
@@ -30,7 +31,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [transactions, setTransactions] = useState(seedTransactions);
   const [cards, setCards] = useState(seedCards);
   const [recipients, setRecipients] = useState(seedRecipients);
-  const [wallets, setWallets] = useState<Record<Foreign, number>>({ EUR: 320.5, GBP: 150, NGN: 250000 });
+  const [wallets, setWallets] = useState<Record<Cur, number>>(seedWallets);
   const [unread, setUnread] = useState(0);
 
   const addRecipient = useCallback((name: string, handle: string) => {
@@ -62,18 +63,18 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setUnread((n) => n + 1);
   }, []);
 
-  /** Every swap has USD on one side, so the transaction log can show it in dollars. */
+  /** The transaction log is in dollars: USD on one side shows as is, otherwise the value given up. */
   const completeSwap = useCallback((from: Cur, to: Cur, give: number, get: number) => {
-    const round = (n: number) => Math.round(n * 100) / 100;
-    if (from === "USD") setBalance((b) => round(b - give));
-    else setWallets((w) => ({ ...w, [from]: round(w[from] - give) }));
-    if (to === "USD") setBalance((b) => round(b + get));
-    else setWallets((w) => ({ ...w, [to]: round(w[to] + get) }));
+    if (from === "USD") setBalance((b) => roundTo(b - give, "USD"));
+    else setWallets((w) => ({ ...w, [from]: roundTo((w[from] ?? 0) - give, from) }));
+    if (to === "USD") setBalance((b) => roundTo(b + get, "USD"));
+    else setWallets((w) => ({ ...w, [to]: roundTo((w[to] ?? 0) + get, to) }));
+    const usd = from === "USD" ? -give : to === "USD" ? get : -roundTo(give / perUsd[from], "USD");
     setTransactions((t) => [
       {
         id: `tx${Date.now()}`,
-        name: from === "USD" ? `Swapped to ${to}` : `Swapped from ${from}`,
-        amount: from === "USD" ? -give : get,
+        name: from === "USD" ? `Swapped to ${to}` : to === "USD" ? `Swapped from ${from}` : `Swapped ${from} to ${to}`,
+        amount: usd,
         kind: "swap",
       },
       ...t,
