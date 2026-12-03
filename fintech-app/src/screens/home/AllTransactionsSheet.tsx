@@ -3,6 +3,7 @@ import { motion, useDragControls } from "framer-motion";
 import { Search, X } from "lucide-react";
 import type { Transaction } from "@/data/transactions";
 import { cn } from "@/lib/utils";
+import { SheetHandle } from "@/components/SheetHandle";
 import { TxGroups } from "./TxGroups";
 
 type Filter = "all" | "in" | "out";
@@ -62,13 +63,12 @@ export function AllTransactionsSheet({
         transition={{ type: "spring", stiffness: 380, damping: 40 }}
         className="relative flex h-[90%] w-full flex-col rounded-t-[32px] bg-sheet text-ink shadow-[0_-18px_50px_rgba(0,0,0,0.4)]"
       >
-        <div className="shrink-0 touch-none px-5 pb-3 pt-2.5" onPointerDown={(e) => controls.start(e)}>
-          <div className="mx-auto h-1 w-10 rounded-full bg-neutral-300/80" />
-          <div className="mt-4 flex items-center justify-between">
+        <SheetHandle controls={controls} className="shrink-0" />
+        <div className="shrink-0 px-5 pb-3">
+          <div className="flex items-center justify-between">
             <h2 className="text-[19px] font-bold">All transactions</h2>
             <button
               aria-label="Close"
-              onPointerDown={(e) => e.stopPropagation()}
               onClick={onClose}
               className="grid size-8 place-items-center rounded-full bg-white text-neutral-500 shadow-[0_1px_0_rgba(16,24,20,0.06)] outline-none active:scale-95"
             >

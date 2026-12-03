@@ -211,12 +211,10 @@ export function HomeScreen({ onSend, onRequest, onOpenCard, onPickRecipient, onO
         {/* Sheet: part of the page, so it scrolls up with everything else */}
         <div
           data-sheet
-          className="home-sheet relative z-10 mt-6 rounded-[32px] px-4 pb-6 pt-2.5 text-ink"
+          className="home-sheet relative z-10 mt-6 rounded-[32px] px-4 pb-6 pt-6 text-ink"
         >
-          <div className="mx-auto h-1 w-10 rounded-full bg-neutral-300/80" />
-
           {/* Send again */}
-          <div className="mt-5 flex items-center justify-between px-1">
+          <div className="flex items-center justify-between px-1">
             <h3 className="text-[15px] font-semibold">Send again</h3>
             <button className="text-[13px] font-semibold text-neutral-500 outline-none" onClick={onSend}>
               See all
@@ -315,7 +313,7 @@ export function HomeScreen({ onSend, onRequest, onOpenCard, onPickRecipient, onO
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={toggleNotifs}
-              className="absolute inset-y-0 left-0 z-40 w-[10%] bg-black/45 outline-none"
+              className="absolute inset-y-0 left-0 z-40 w-[10%] bg-black/30 outline-none"
             />
             <NotificationsPanel transactions={transactions} newCount={newCount} onClose={toggleNotifs} />
           </>
