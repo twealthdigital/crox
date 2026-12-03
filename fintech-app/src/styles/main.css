@@ -35,3 +35,35 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Crox loader: the C and the X take turns swelling and easing back */
+.crox-c {
+  animation: crox-c 1.7s ease-in-out infinite;
+}
+.crox-x {
+  animation: crox-x 1.7s ease-in-out infinite;
+}
+@keyframes crox-c {
+  0%,
+  100% {
+    transform: scale(0.9);
+  }
+  50% {
+    transform: scale(1.15);
+  }
+}
+@keyframes crox-x {
+  0%,
+  100% {
+    transform: scale(1.05);
+  }
+  50% {
+    transform: scale(0.8);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crox-c,
+  .crox-x {
+    animation-duration: 3.4s;
+  }
+}

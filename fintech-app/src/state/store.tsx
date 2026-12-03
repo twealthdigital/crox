@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 import { seedBalance, seedSpending, seedTransactions, type Transaction } from "@/data/transactions";
 import { newCardPalette, seedCards, type BankCard } from "@/data/cards";
 import { seedRecipients, type Recipient } from "@/data/people";
+import type { Cur, Foreign } from "@/data/rates";
 
 export type Mode = "send" | "request";
 
@@ -11,10 +12,12 @@ type Store = {
   transactions: Transaction[];
   cards: BankCard[];
   recipients: Recipient[];
+  wallets: Record<Foreign, number>;
   unread: number;
   clearUnread: () => void;
   addRecipient: (name: string, handle: string) => Recipient;
   completeTransfer: (mode: Mode, amount: number, to: Recipient) => void;
+  completeSwap: (from: Cur, to: Cur, give: number, get: number) => void;
   updateCard: (id: string, patch: Partial<BankCard>) => void;
   orderCard: () => void;
 };
@@ -27,6 +30,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [transactions, setTransactions] = useState(seedTransactions);
   const [cards, setCards] = useState(seedCards);
   const [recipients, setRecipients] = useState(seedRecipients);
+  const [wallets, setWallets] = useState<Record<Foreign, number>>({ EUR: 320.5, GBP: 150, NGN: 250000 });
   const [unread, setUnread] = useState(0);
 
   const addRecipient = useCallback((name: string, handle: string) => {
@@ -55,6 +59,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         ...t,
       ]);
     }
+    setUnread((n) => n + 1);
+  }, []);
+
+  /** Every swap has USD on one side, so the transaction log can show it in dollars. */
+  const completeSwap = useCallback((from: Cur, to: Cur, give: number, get: number) => {
+    const round = (n: number) => Math.round(n * 100) / 100;
+    if (from === "USD") setBalance((b) => round(b - give));
+    else setWallets((w) => ({ ...w, [from]: round(w[from] - give) }));
+    if (to === "USD") setBalance((b) => round(b + get));
+    else setWallets((w) => ({ ...w, [to]: round(w[to] + get) }));
+    setTransactions((t) => [
+      {
+        id: `tx${Date.now()}`,
+        name: from === "USD" ? `Swapped to ${to}` : `Swapped from ${from}`,
+        amount: from === "USD" ? -give : get,
+        kind: "swap",
+      },
+      ...t,
+    ]);
     setUnread((n) => n + 1);
   }, []);
 
@@ -92,14 +115,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       transactions,
       cards,
       recipients,
+      wallets,
       unread,
       clearUnread: () => setUnread(0),
       addRecipient,
       completeTransfer,
+      completeSwap,
       updateCard,
       orderCard,
     }),
-    [balance, spending, transactions, cards, recipients, unread, addRecipient, completeTransfer, updateCard, orderCard],
+    [balance, spending, transactions, cards, recipients, wallets, unread, addRecipient, completeTransfer, completeSwap, updateCard, orderCard],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

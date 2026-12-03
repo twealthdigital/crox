@@ -1,11 +1,12 @@
-import { CreditCard, House, LayoutGrid } from "lucide-react";
+import { CreditCard, House } from "lucide-react";
+import { SendReceiveIcon } from "./SendReceiveIcon";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
-export type NavKey = "recipients" | "home" | "cards";
+export type NavKey = "transfer" | "home" | "cards";
 
 const items = [
-  { key: "recipients", Icon: LayoutGrid, label: "Recipients" },
+  { key: "transfer", Icon: SendReceiveIcon, label: "Transfer" },
   { key: "home", Icon: House, label: "Home" },
   { key: "cards", Icon: CreditCard, label: "Cards" },
 ] as const;

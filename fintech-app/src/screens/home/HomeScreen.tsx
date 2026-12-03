@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform } from "framer-motion";
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, Bell, Plus, X } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowRight, ArrowUpRight, Bell, Plus, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { CardPeek } from "./CardPeek";
@@ -19,6 +19,7 @@ import "./home.css";
 type Props = {
   onSend: () => void;
   onRequest: () => void;
+  onSwap: () => void;
   onOpenCard: (id: string) => void;
   onPickRecipient: (r: Recipient) => void;
   /** Tells the shell when a full-screen sheet is open so it can hide the tab bar. */
@@ -32,7 +33,7 @@ const weekLabels = Array.from({ length: 7 }, (_, i) => {
   return d.toLocaleDateString("en-US", { weekday: "narrow" });
 });
 
-export function HomeScreen({ onSend, onRequest, onOpenCard, onPickRecipient, onOverlay }: Props) {
+export function HomeScreen({ onSend, onRequest, onSwap, onOpenCard, onPickRecipient, onOverlay }: Props) {
   const { balance, spending, transactions, recipients, cards, unread, clearUnread } = useStore();
   const [showAll, setShowAll] = useState(false);
   const [notif, setNotif] = useState(false);
@@ -144,6 +145,14 @@ export function HomeScreen({ onSend, onRequest, onOpenCard, onPickRecipient, onO
             <ArrowDownLeft className="size-4" strokeWidth={2.4} />
             Request
           </Button>
+          <button
+            aria-label="Swap"
+            tabIndex={compact ? 0 : -1}
+            className="grid size-9 place-items-center rounded-full text-white outline-none active:scale-90"
+            onClick={onSwap}
+          >
+            <ArrowLeftRight className="size-5" strokeWidth={2.2} />
+          </button>
         </div>
       </motion.div>
 
@@ -183,6 +192,14 @@ export function HomeScreen({ onSend, onRequest, onOpenCard, onPickRecipient, onO
                 <ArrowDownLeft className="size-4" strokeWidth={2.4} />
                 Request
               </Button>
+              <button
+                aria-label="Swap"
+                data-action="swap"
+                className="grid size-11 place-items-center rounded-full text-white outline-none transition-transform active:scale-90"
+                onClick={onSwap}
+              >
+                <ArrowLeftRight className="size-[22px]" strokeWidth={2.2} />
+              </button>
             </div>
 
             <CardPeek cards={cards} onOpen={onOpenCard} />

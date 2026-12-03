@@ -1,4 +1,4 @@
-export type TxKind = "apple" | "threads" | "exoplan" | "orange" | "person";
+export type TxKind = "apple" | "threads" | "exoplan" | "orange" | "person" | "swap";
 
 export type Transaction = {
   id: string;

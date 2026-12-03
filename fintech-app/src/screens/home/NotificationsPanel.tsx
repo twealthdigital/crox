@@ -17,6 +17,7 @@ type Item = {
 function describe(t: Transaction): Item {
   const who = t.name.replace(" (request)", "");
   const sub = t.day ?? "Today";
+  if (t.kind === "swap") return { id: t.id, tx: t, title: t.name, sub };
   if (t.pending) return { id: t.id, tx: t, title: `Request sent to ${who}`, sub: `${sub} · Waiting for approval` };
   if (t.kind === "person")
     return { id: t.id, tx: t, title: t.amount < 0 ? `You sent money to ${who}` : `${who} sent you money`, sub };

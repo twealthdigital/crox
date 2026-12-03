@@ -1,7 +1,8 @@
-import { ChevronDown, ChevronLeft, Delete } from "lucide-react";
+import { ChevronDown, Delete } from "lucide-react";
 import { motion } from "framer-motion";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { FlowHeader } from "@/components/FlowHeader";
 import { WhiteSheet } from "@/components/phone/WhiteSheet";
 import type { Recipient } from "@/data/people";
 import { money } from "@/lib/format";
@@ -29,16 +30,9 @@ export function SendScreen({ recipient, mode, onModeChange, onBack, onConfirm }:
   const canConfirm = calc.isReady && !over;
 
   return (
-    <div className="relative flex h-full w-full flex-col bg-ink pt-[calc(env(safe-area-inset-top)+12px)]">
+    <div className="relative flex h-full w-full flex-col bg-ink">
+      <FlowHeader title={mode === "send" ? "Send money" : "Request money"} onBack={onBack} />
       <WhiteSheet className="send-sheet">
-        <button
-          aria-label="Back"
-          onClick={onBack}
-          className="absolute left-3 top-4 z-10 grid size-8 place-items-center rounded-full text-neutral-400 outline-none active:bg-neutral-100"
-        >
-          <ChevronLeft className="size-5" />
-        </button>
-
         <div className="flex shrink-0 justify-center pt-3">
           <Tabs value={mode} onValueChange={(v) => onModeChange(v as Mode)}>
             <TabsList>

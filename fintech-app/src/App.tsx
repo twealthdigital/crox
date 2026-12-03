@@ -1,21 +1,67 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { BottomNav, type NavKey } from "@/components/phone/BottomNav";
+import { PageLoader } from "@/components/CroxLoader";
 import type { Recipient } from "@/data/people";
 import { seedRecipients } from "@/data/people";
+import { newReceipt, type Draft, type Receipt } from "@/state/flow";
 import { StoreProvider, useStore, type Mode } from "@/state/store";
 import { HomeScreen } from "@/screens/home/HomeScreen";
-import { CardsScreen } from "@/screens/cards/CardsScreen";
-import { RecipientsScreen } from "@/screens/recipients/RecipientsScreen";
-import { SendScreen } from "@/screens/send/SendScreen";
-import { SuccessScreen } from "@/screens/success/SuccessScreen";
 import { SplashScreen } from "@/screens/splash/SplashScreen";
 
-type ScreenKey = "home" | "cards" | "recipients" | "send" | "success";
+type ScreenKey =
+  | "home"
+  | "cards"
+  | "transfer"
+  | "send"
+  | "swap"
+  | "review"
+  | "pin"
+  | "processing"
+  | "success";
+
+// Every screen except Home is fetched on first visit. If the fetch is slow, the Crox loader covers the gap.
+const loaders = {
+  cards: () => import("@/screens/cards/CardsScreen"),
+  transfer: () => import("@/screens/transfer/TransferScreen"),
+  send: () => import("@/screens/send/SendScreen"),
+  swap: () => import("@/screens/swap/SwapScreen"),
+  review: () => import("@/screens/review/ReviewScreen"),
+  pin: () => import("@/screens/pin/PinScreen"),
+  processing: () => import("@/screens/processing/ProcessingScreen"),
+  success: () => import("@/screens/success/SuccessScreen"),
+};
+type LazyKey = keyof typeof loaders;
+type Loaded = { [K in LazyKey]?: Awaited<ReturnType<(typeof loaders)[K]>> };
+
+const loaded: Loaded = {};
+const inflight = new Map<LazyKey, Promise<void>>();
+const isLazy = (k: ScreenKey): k is LazyKey => k in loaders;
+
+function load(key: LazyKey) {
+  if (loaded[key]) return Promise.resolve();
+  let p = inflight.get(key);
+  if (!p) {
+    p = loaders[key]()
+      .then((m) => {
+        (loaded as Record<string, unknown>)[key] = m;
+      })
+      .finally(() => inflight.delete(key));
+    inflight.set(key, p);
+  }
+  return p;
+}
+
+/** The loader only appears if a page takes longer than this to arrive… */
+const SLOW_AFTER_MS = 150;
+/** …and once it appears it stays long enough to read as a loading state, not a flicker. */
+const MIN_SHOW_MS = 800;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 // Tab order drives slide direction: moving right slides pages left, and vice versa.
-const tabOrder: Partial<Record<ScreenKey, number>> = { recipients: 0, home: 1, cards: 2 };
+const tabOrder: Partial<Record<ScreenKey, number>> = { transfer: 0, home: 1, cards: 2 };
 const isTab = (k: ScreenKey): k is NavKey => k in tabOrder;
+const needsDraft = (k: ScreenKey) => k === "review" || k === "pin" || k === "processing" || k === "success";
 
 const slide = {
   enter: (d: number) => (d === 0 ? { opacity: 0 } : { x: d > 0 ? "100%" : "-100%" }),
@@ -24,16 +70,21 @@ const slide = {
 };
 
 function Shell() {
-  const { completeTransfer } = useStore();
+  const { completeTransfer, completeSwap } = useStore();
   const [screen, setScreen] = useState<ScreenKey>("home");
   const [mode, setMode] = useState<Mode>("send");
   const [recipient, setRecipient] = useState<Recipient>(seedRecipients[1]);
-  const [amount, setAmount] = useState(0);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [receipt, setReceipt] = useState<Receipt | null>(null);
 
   const [dir, setDir] = useState(0);
   const [overlay, setOverlay] = useState(false);
+  const [loaderOn, setLoaderOn] = useState(false);
   const [focusCard, setFocusCard] = useState<string | null>(null);
   const current = useRef<ScreenKey>("home");
+  const idx = useRef(0); // position in our own history, so Back knows whether there is anywhere to go
+  const busy = useRef(false);
+  const finished = useRef(false);
 
   const show = useCallback((next: ScreenKey) => {
     const from = current.current;
@@ -44,25 +95,95 @@ function Shell() {
     setScreen(next);
   }, []);
 
+  /** Makes sure the page's code is here. Shows the loader only when that takes a while. */
+  const ensure = useCallback(async (key: ScreenKey) => {
+    if (!isLazy(key) || loaded[key]) return;
+    const p = load(key);
+    let arrived = false;
+    void p.then(() => (arrived = true)).catch(() => {});
+    await Promise.race([p, sleep(SLOW_AFTER_MS)]);
+    if (arrived) return;
+    setLoaderOn(true);
+    const t0 = performance.now();
+    await p;
+    const rest = MIN_SHOW_MS - (performance.now() - t0);
+    if (rest > 0) await sleep(rest);
+  }, []);
+
   const go = useCallback(
-    (key: ScreenKey) => {
-      window.history.pushState({ screen: key }, "");
+    async (key: ScreenKey, how: "push" | "replace" = "push") => {
+      if (busy.current) return;
+      busy.current = true;
+      try {
+        await ensure(key);
+      } catch {
+        setLoaderOn(false); // couldn't fetch the page (offline?) — stay where we are
+        busy.current = false;
+        return;
+      }
+      idx.current += how === "push" ? 1 : 0;
+      window.history[how === "push" ? "pushState" : "replaceState"]({ screen: key, idx: idx.current }, "");
       show(key);
+      setLoaderOn(false);
+      busy.current = false;
     },
-    [show],
+    [ensure, show],
   );
 
   useEffect(() => {
-    window.history.replaceState({ screen: "home" }, "");
-    const onPop = (e: PopStateEvent) => show((e.state?.screen as ScreenKey) ?? "home");
+    window.history.replaceState({ screen: "home", idx: 0 }, "");
+    const onPop = async (e: PopStateEvent) => {
+      const key = (e.state?.screen as ScreenKey) ?? "home";
+      idx.current = e.state?.idx ?? 0;
+      try {
+        await ensure(key);
+      } catch {
+        setLoaderOn(false);
+        return;
+      }
+      show(key);
+      setLoaderOn(false);
+    };
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
-  }, [show]);
+  }, [ensure, show]);
+
+  // A finished transfer can't be re-entered with the browser's Back button.
+  useEffect(() => {
+    if (needsDraft(screen) && !draft) show("home");
+  }, [screen, draft, show]);
+
+  const goBack = useCallback(() => {
+    if (idx.current > 0) window.history.back();
+    else void go("home", "replace");
+  }, [go]);
 
   const navigate = (key: NavKey) => {
     if (key === screen) return;
     if (key !== "cards") setFocusCard(null);
-    go(key);
+    void go(key);
+  };
+
+  const toPin = useCallback(() => void go("pin"), [go]);
+  const toProcessing = useCallback(() => void go("processing", "replace"), [go]);
+
+  const finish = useCallback(() => {
+    if (!draft || finished.current) return;
+    finished.current = true;
+    if (draft.kind === "swap") completeSwap(draft.from, draft.to, draft.amount, draft.receive);
+    else completeTransfer(draft.kind, draft.amount, draft.recipient);
+    setReceipt(newReceipt());
+    void go("success", "replace");
+  }, [draft, completeSwap, completeTransfer, go]);
+
+  const startDraft = (d: Draft) => {
+    finished.current = false;
+    setDraft(d);
+    void go("review");
+  };
+
+  const leaveSuccess = (to: ScreenKey) => {
+    void go(to, "replace").then(() => setDraft(null));
   };
 
   return (
@@ -82,52 +203,66 @@ function Shell() {
             <HomeScreen
               onSend={() => {
                 setMode("send");
-                go("recipients");
+                void go("transfer");
               }}
               onRequest={() => {
                 setMode("request");
-                go("recipients");
+                void go("transfer");
               }}
+              onSwap={() => void go("swap")}
               onOverlay={setOverlay}
               onPickRecipient={(r) => {
                 setMode("send");
                 setRecipient(r);
-                go("send");
+                void go("send");
               }}
               onOpenCard={(id) => {
                 setFocusCard(id);
-                go("cards");
+                void go("cards");
               }}
             />
           )}
-          {screen === "cards" && <CardsScreen focusId={focusCard} />}
-          {screen === "recipients" && (
-            <RecipientsScreen
+          {screen === "cards" && loaded.cards && <loaded.cards.CardsScreen focusId={focusCard} />}
+          {screen === "transfer" && loaded.transfer && (
+            <loaded.transfer.TransferScreen
+              mode={mode}
+              onModeChange={setMode}
               onPick={(r) => {
                 setRecipient(r);
-                go("send");
+                void go("send");
               }}
+              onSwap={() => void go("swap")}
+              onBack={goBack}
             />
           )}
-          {screen === "send" && (
-            <SendScreen
+          {screen === "send" && loaded.send && (
+            <loaded.send.SendScreen
               recipient={recipient}
               mode={mode}
               onModeChange={setMode}
-              onBack={() => window.history.back()}
-              onConfirm={(a) => {
-                setAmount(a);
-                completeTransfer(mode, a, recipient);
-                go("success");
-              }}
+              onBack={goBack}
+              onConfirm={(amount) => startDraft({ kind: mode, amount, recipient })}
             />
           )}
-          {screen === "success" && (
-            <SuccessScreen
-              amount={amount}
-              recipient={recipient}
-              mode={mode}
-              onClose={() => go("home")}
+          {screen === "swap" && loaded.swap && <loaded.swap.SwapScreen onBack={goBack} onConfirm={startDraft} />}
+          {screen === "review" && draft && loaded.review && (
+            <loaded.review.ReviewScreen draft={draft} onBack={goBack} onConfirm={toPin} />
+          )}
+          {screen === "pin" && draft && loaded.pin && (
+            <loaded.pin.PinScreen draft={draft} onBack={goBack} onSuccess={toProcessing} />
+          )}
+          {screen === "processing" && draft && loaded.processing && (
+            <loaded.processing.ProcessingScreen draft={draft} onDone={finish} />
+          )}
+          {screen === "success" && draft && receipt && loaded.success && (
+            <loaded.success.SuccessScreen
+              draft={draft}
+              receipt={receipt}
+              onClose={() => leaveSuccess("home")}
+              onAgain={() => {
+                setMode("send");
+                leaveSuccess("transfer");
+              }}
             />
           )}
         </motion.div>
@@ -136,6 +271,8 @@ function Shell() {
       <AnimatePresence>
         {isTab(screen) && !overlay && <BottomNav key="nav" active={screen} onNavigate={navigate} />}
       </AnimatePresence>
+
+      <PageLoader show={loaderOn} />
     </main>
   );
 }
