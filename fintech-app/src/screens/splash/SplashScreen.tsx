@@ -6,11 +6,11 @@ import { useEffect, useId, useState } from "react";
  * Sequence (ms):
  *   0    – 1000  C zooms in
  *   200  – 1500  X rolls in from the right, like a tire, and settles in the middle of the C
- *   1500 – 2250  X "jams" (rapid vibration)
- *   2250 – 2650  short pause
- *   2650 – 4350  X rolls out to the right, revealing "rox" (lowercase, solid white) behind it
- *   4350 – 5000  hold on the full wordmark
- *   5000 – 5500  fade out into the app
+ *   1500 – 1900  X sits in the middle of the C (short pause)
+ *   1900 – 3600  X rolls out to the right while shrinking to the size of the lowercase
+ *               "r" and "o", revealing "rox" (solid white) behind it
+ *   3600 – 4300  hold on the full wordmark
+ *   4300 – 4800  fade out into the app
  *
  * The animation is driven by a single time value so every element stays in
  * perfect sync (the rolling rotation is always tied to the distance travelled).
@@ -23,25 +23,26 @@ const WHITE = "#FFFFFF";
 const CY = 256; // vertical centre of the logo artwork
 const C_CX = 256; // centre of the C (and of the X when it sits inside it)
 const START_X = 1500; // where the X starts, off-screen right
-const HOME_X = 916; // where the X ends up in the full wordmark
-const WORD_CX = 585; // horizontal centre of the full wordmark
+const HOME_X = 850; // where the (lowercase-sized) x ends up in the full wordmark
+const HOME_Y = 324; // its centre line, so it sits on the same baseline as "r" and "o"
+const X_SCALE_END = 0.582; // shrinks to the same height as "r" and "o"
+const WORD_CX = 521; // horizontal centre of the full wordmark
 // Whole turns only, so the X always lands upright (it is symmetric every 180°).
 const TURNS_IN = 2; // full rotations while rolling in
 const TURNS_OUT = 1; // full rotations while rolling out
 
 const K_IN = 1.9; // camera zoom while the C + X are close up
-const K_OUT = 0.95; // camera zoom for the final wordmark
+const K_OUT = 1.1; // camera zoom for the final wordmark
 const K_START = 0.35;
 
 const T = {
   zoomEnd: 1000,
   rollInStart: 200,
   rollInEnd: 1500,
-  jamEnd: 2250,
-  rollOutStart: 2650,
-  rollOutEnd: 4350,
-  fadeStart: 5000,
-  end: 5500,
+  rollOutStart: 1900,
+  rollOutEnd: 3600,
+  fadeStart: 4300,
+  end: 4800,
 };
 
 const BAR1 =
@@ -73,32 +74,19 @@ function frame(t: number) {
     rot = -360 * TURNS_IN + 360 * TURNS_OUT * ((xc - C_CX) / (HOME_X - C_CX));
   }
 
-  // ---- jam / vibrate ------------------------------------------------
-  const tj = t - T.rollInEnd;
-  let env = 0;
-  if (tj > 0 && tj < T.jamEnd - T.rollInEnd) {
-    const attack = clamp(tj / 70);
-    const release = 1 - clamp((tj - 520) / 230);
-    env = attack * release;
-  }
-  const jx = env * (Math.sin(tj * 0.11) * 6 + Math.sin(tj * 0.29) * 3);
-  const jy = env * (Math.sin(tj * 0.19 + 1) * 5 + Math.sin(tj * 0.37) * 2);
-  const jr = env * Math.sin(tj * 0.33) * 6;
-
   // ---- reveal "rox" behind the X as it rolls out ---------------------
+  const scale = lerp(1, X_SCALE_END, out);
+  const yc = lerp(CY, HOME_Y, out);
   let reveal = -Infinity;
-  if (t >= T.rollOutStart) reveal = out >= 1 ? Infinity : xc - 105;
+  if (t >= T.rollOutStart) reveal = out >= 1 ? Infinity : xc - 105 * scale;
 
   return {
     k,
     camX,
     xc,
+    yc,
+    scale,
     rot,
-    jx,
-    jy,
-    jr,
-    sceneShakeX: jx * 0.45,
-    sceneShakeY: jy * 0.45,
     reveal,
     cOpacity: clamp(t / 350),
     xOpacity: t >= T.rollInStart ? 1 : 0,
@@ -137,8 +125,8 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
   }, [onDone]);
 
   const f = frame(t);
-  const xTransform = `translate(${f.xc + f.jx} ${CY + f.jy}) rotate(${f.rot + f.jr}) translate(${-C_CX} ${-CY})`;
-  const sceneTransform = `translate(${550 + f.sceneShakeX * f.k} ${300 + f.sceneShakeY * f.k}) scale(${f.k}) translate(${-f.camX} ${-CY})`;
+  const xTransform = `translate(${f.xc} ${f.yc}) rotate(${f.rot}) scale(${f.scale}) translate(${-C_CX} ${-CY})`;
+  const sceneTransform = `translate(550 300) scale(${f.k}) translate(${-f.camX} ${-CY})`;
   const revealEdge = Number.isFinite(f.reveal) ? f.reveal : f.reveal > 0 ? 5000 : -5000;
 
   return (
