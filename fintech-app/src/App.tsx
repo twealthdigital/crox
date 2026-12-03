@@ -9,6 +9,7 @@ import { CardsScreen } from "@/screens/cards/CardsScreen";
 import { RecipientsScreen } from "@/screens/recipients/RecipientsScreen";
 import { SendScreen } from "@/screens/send/SendScreen";
 import { SuccessScreen } from "@/screens/success/SuccessScreen";
+import { SplashScreen } from "@/screens/splash/SplashScreen";
 
 type ScreenKey = "home" | "cards" | "recipients" | "send" | "success";
 
@@ -95,9 +96,13 @@ function Shell() {
 }
 
 export default function App() {
+  const [booting, setBooting] = useState(true);
+  const finishBoot = useCallback(() => setBooting(false), []);
+
   return (
     <StoreProvider>
       <Shell />
+      {booting && <SplashScreen onDone={finishBoot} />}
     </StoreProvider>
   );
 }
