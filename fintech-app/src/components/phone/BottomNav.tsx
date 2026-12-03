@@ -28,7 +28,7 @@ export function BottomNav({
       animate={{ y: 0, opacity: 1 }}
       exit={{ y: 90, opacity: 0 }}
       transition={{ type: "spring", stiffness: 380, damping: 34 }}
-      className="glass-nav fixed bottom-[calc(max(env(safe-area-inset-bottom),10px)+14px)] left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full p-1.5"
+      className="glass-nav fixed bottom-[calc(env(safe-area-inset-bottom)*0.35+10px)] left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-full p-1.5"
     >
       {items.map(({ key, Icon, label }) => {
         const on = active === key;

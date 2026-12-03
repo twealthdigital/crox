@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useMotionValueEvent, useScroll, useTransform } from "framer-motion";
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, Bell, Plus } from "lucide-react";
+import { ArrowDownLeft, ArrowRight, ArrowUpRight, Bell, Plus, X } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { CardPeek } from "./CardPeek";
@@ -13,6 +13,7 @@ import { TxLogo } from "./TxLogo";
 import { TxGroups } from "./TxGroups";
 import { AllTransactionsSheet } from "./AllTransactionsSheet";
 import { MoreSections } from "./MoreSections";
+import { NotificationsPanel } from "./NotificationsPanel";
 import "./home.css";
 
 type Props = {
@@ -34,17 +35,36 @@ const weekLabels = Array.from({ length: 7 }, (_, i) => {
 export function HomeScreen({ onSend, onRequest, onOpenCard, onPickRecipient, onOverlay }: Props) {
   const { balance, spending, transactions, recipients, cards, unread, clearUnread } = useStore();
   const [showAll, setShowAll] = useState(false);
-  const [bell, setBell] = useState(false);
+  const [notif, setNotif] = useState(false);
+  const [newCount, setNewCount] = useState(0);
+  const [shift, setShift] = useState(0);
+  const [headerLive, setHeaderLive] = useState(true);
+  const root = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
 
   useEffect(() => {
-    onOverlay?.(showAll);
-  }, [showAll, onOverlay]);
+    onOverlay?.(showAll || notif);
+  }, [showAll, notif, onOverlay]);
   useEffect(() => () => onOverlay?.(false), [onOverlay]);
 
   const scroller = useRef<HTMLDivElement>(null);
   const { scrollY } = useScroll({ container: scroller });
-  useMotionValueEvent(scrollY, "change", (v) => setCompact(v > 150));
+  useMotionValueEvent(scrollY, "change", (v) => {
+    setCompact(v > 150);
+    setHeaderLive(v < 70);
+  });
+  const headerFade = useTransform(scrollY, [0, 90], [1, 0]);
+
+  const toggleNotifs = () => {
+    if (!notif) {
+      setNewCount(unread);
+      clearUnread();
+      setShift((root.current?.clientWidth ?? 390) * 0.1);
+      scroller.current?.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    setNotif((n) => !n);
+  };
+  const drawer = { type: "spring", stiffness: 320, damping: 38 } as const;
 
   // Hero drifts up slower than the page and softens; the compact bar fades in as it leaves.
   const heroY = useTransform(scrollY, [0, 320], [0, 70]);
@@ -61,7 +81,40 @@ export function HomeScreen({ onSend, onRequest, onOpenCard, onPickRecipient, onO
   const peak = Math.max(...bars);
 
   return (
-    <div className="home-bg relative h-full w-full overflow-hidden text-white">
+    <div ref={root} className="home-bg relative h-full w-full overflow-hidden text-white">
+      {/* Pinned avatar + bell: they stay put while the page slides, and lift a touch when the drawer opens */}
+      <motion.header
+        style={{ opacity: headerFade, pointerEvents: headerLive || notif ? "auto" : "none" }}
+        className="absolute inset-x-0 top-0 z-[60] flex items-center justify-between px-6 pt-[calc(env(safe-area-inset-top)+16px)]"
+      >
+        <motion.div animate={{ x: notif ? shift : 0, y: notif ? -5 : 0 }} transition={drawer}>
+          <Avatar className="size-9">
+            <AvatarImage src={currentUser.avatar} />
+            <AvatarFallback>FA</AvatarFallback>
+          </Avatar>
+        </motion.div>
+        <motion.button
+          aria-label={notif ? "Close notifications" : "Notifications"}
+          animate={{ y: notif ? -5 : 0 }}
+          transition={drawer}
+          className="relative p-1 outline-none"
+          onClick={toggleNotifs}
+        >
+          {notif ? (
+            <X className="size-5 text-white/80" strokeWidth={2.2} />
+          ) : (
+            <Bell className="size-5 text-white/70" strokeWidth={2} />
+          )}
+          {!notif && unread > 0 && <span className="absolute right-0.5 top-0.5 size-2 rounded-full bg-lime" />}
+        </motion.button>
+      </motion.header>
+
+      {/* The whole page slides left so only a 10% strip of it stays visible */}
+      <motion.div
+        className={cn("absolute inset-0", notif && "pointer-events-none")}
+        animate={{ x: notif ? "-90%" : 0 }}
+        transition={drawer}
+      >
       {/* Compact balance bar: appears once the hero has scrolled away */}
       <motion.div
         aria-hidden={!compact}
@@ -94,37 +147,12 @@ export function HomeScreen({ onSend, onRequest, onOpenCard, onPickRecipient, onO
         </div>
       </motion.div>
 
-      {bell && (
-        <div className="absolute right-5 top-[calc(env(safe-area-inset-top)+58px)] z-30 w-[260px] rounded-2xl bg-white p-3 text-ink shadow-xl">
-          <p className="mb-2 text-[12px] font-semibold text-neutral-400">Recent activity</p>
-          {transactions.slice(0, 3).map((t) => (
-            <p key={t.id} className="flex justify-between py-1 text-[13px] font-medium">
-              <span className="truncate pr-2">{t.name}</span>
-              <span className={t.amount > 0 ? "text-gain" : ""}>{txAmount(t.amount)}</span>
-            </p>
-          ))}
-        </div>
-      )}
-
-      <div ref={scroller} className="no-scrollbar h-full overflow-y-auto overscroll-contain">
+      <div
+        ref={scroller}
+        className={cn("no-scrollbar h-full overscroll-contain", notif ? "overflow-hidden" : "overflow-y-auto")}
+      >
         <motion.div style={{ y: heroY, opacity: heroOpacity, scale: heroScale }} className="origin-top">
-          <header className="flex items-center justify-between px-6 pt-[calc(env(safe-area-inset-top)+16px)]">
-            <Avatar className="size-9">
-              <AvatarImage src={currentUser.avatar} />
-              <AvatarFallback>FA</AvatarFallback>
-            </Avatar>
-            <button
-              aria-label="Notifications"
-              className="relative p-1 outline-none"
-              onClick={() => {
-                setBell((b) => !b);
-                clearUnread();
-              }}
-            >
-              <Bell className="size-5 text-white/70" strokeWidth={2} />
-              {unread > 0 && <span className="absolute right-0.5 top-0.5 size-2 rounded-full bg-lime" />}
-            </button>
-          </header>
+          <div className="h-[calc(env(safe-area-inset-top)+16px+36px)]" />
 
           <section className="relative mt-6 px-6">
             <p className="text-[13px] font-medium tracking-wide text-white/60">Total balance</p>
@@ -275,6 +303,24 @@ export function HomeScreen({ onSend, onRequest, onOpenCard, onPickRecipient, onO
 
         <MoreSections spending={spending} />
       </div>
+
+      </motion.div>
+
+      <AnimatePresence>
+        {notif && (
+          <>
+            <motion.button
+              aria-label="Close notifications"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={toggleNotifs}
+              className="absolute inset-y-0 left-0 z-40 w-[10%] bg-black/45 outline-none"
+            />
+            <NotificationsPanel transactions={transactions} newCount={newCount} onClose={toggleNotifs} />
+          </>
+        )}
+      </AnimatePresence>
 
       <AnimatePresence>
         {showAll && <AllTransactionsSheet transactions={transactions} onClose={() => setShowAll(false)} />}
