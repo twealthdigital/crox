@@ -1,0 +1,52 @@
+/* Only the drawn cursor is visible */
+html,
+html * {
+  cursor: none !important;
+}
+.demo-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10000;
+  pointer-events: none;
+  will-change: transform;
+}
+.demo-cursor svg {
+  position: absolute;
+  display: none;
+  overflow: visible;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.45));
+  transition: scale 0.1s ease-out;
+}
+.demo-cursor[data-shape="arrow"] [data-for="arrow"],
+.demo-cursor[data-shape="pointer"] [data-for="pointer"],
+.demo-cursor[data-shape="text"] [data-for="text"],
+.demo-cursor[data-shape="grab"] [data-for="grab"],
+.demo-cursor[data-shape="grabbing"] [data-for="grabbing"] {
+  display: block;
+}
+.demo-cursor.is-down svg {
+  scale: 0.85;
+}
+.demo-ripple {
+  position: fixed;
+  z-index: 9999;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  border: 2px solid #22b573;
+  background: rgba(34, 181, 115, 0.25);
+  pointer-events: none;
+  animation: demo-ripple 0.5s ease-out forwards;
+}
+@keyframes demo-ripple {
+  from {
+    transform: scale(0.25);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.15);
+    opacity: 0;
+  }
+}
