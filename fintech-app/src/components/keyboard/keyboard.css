@@ -1,0 +1,130 @@
+/* The app shrinks to sit above the keyboard; transform keeps fixed sheets and bars inside it. */
+.app {
+  height: auto;
+  bottom: var(--kb, 0px);
+  transform: translateZ(0);
+}
+.kb-open [data-nav] {
+  display: none;
+}
+
+.kb {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 200;
+  background: #101012;
+  color: #fafafa;
+  padding: 8px 3px calc(env(safe-area-inset-bottom) + 2px);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+.kb-row {
+  display: flex;
+  height: 48px;
+  padding-bottom: 7px;
+  box-sizing: border-box;
+}
+.kb-row.is-digits {
+  height: 44px;
+}
+.kb-key {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 0 2.5px;
+  border: 0;
+  background: none;
+  color: inherit;
+  outline: none;
+  cursor: pointer;
+}
+.kb-cap {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  background: #353539;
+  font-size: 21px;
+}
+.kb-key.is-fn .kb-cap {
+  background: #232327;
+  font-size: 15px;
+  font-weight: 600;
+}
+.kb-key.is-on .kb-cap {
+  color: #6ea8ff;
+}
+.kb-key.is-down .kb-cap {
+  background: #5a5a61;
+}
+.kb-pop {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 52px;
+  border-radius: 12px;
+  background: #4b4b52;
+  font-size: 28px;
+  pointer-events: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+/* Number pad */
+.kb-pad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 56px;
+  row-gap: 7px;
+  padding-bottom: 7px;
+}
+.kb-pad .kb-cap {
+  font-size: 26px;
+}
+.kb-pad .is-fn .kb-cap {
+  font-size: 16px;
+}
+.kb-tall {
+  grid-row: span 2;
+}
+
+.kb-bar {
+  display: flex;
+  height: 30px;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 18px;
+}
+.kb-bar button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 30px;
+  border: 0;
+  background: none;
+  color: #b9b9c0;
+}
+
+/* Make room for the amount while the keyboard is up */
+.kb-open [data-amount] {
+  font-size: 42px;
+}
+.kb-open [data-amount-block] p {
+  margin-top: 6px;
+}
+@media (max-height: 720px) {
+  .kb-pad {
+    grid-auto-rows: 48px;
+  }
+  .kb-row {
+    height: 44px;
+  }
+  .kb-row.is-digits {
+    height: 40px;
+  }
+}

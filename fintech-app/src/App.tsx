@@ -4,6 +4,7 @@ import { BottomNav, type NavKey } from "@/components/phone/BottomNav";
 import { PageLoader } from "@/components/CroxLoader";
 import { DRAWER_SPRING, FlowDrawer } from "@/components/FlowDrawer";
 import { DrawerContext } from "@/state/drawer";
+import { SamsungKeyboard } from "@/components/keyboard/SamsungKeyboard";
 import type { Recipient } from "@/data/people";
 import { seedRecipients } from "@/data/people";
 import { newReceipt, type Draft, type Receipt } from "@/state/flow";
@@ -352,6 +353,7 @@ export default function App() {
   return (
     <StoreProvider>
       <Shell />
+      <SamsungKeyboard />
       {booting && <SplashScreen onDone={finishBoot} />}
     </StoreProvider>
   );

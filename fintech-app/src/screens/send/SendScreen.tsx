@@ -1,5 +1,5 @@
-import { ChevronDown, Delete } from "lucide-react";
-import { motion } from "framer-motion";
+import { useState } from "react";
+import { ChevronDown } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FlowHeader } from "@/components/FlowHeader";
@@ -9,10 +9,7 @@ import type { Recipient } from "@/data/people";
 import { money } from "@/lib/format";
 import { useStore, type Mode } from "@/state/store";
 import { cn } from "@/lib/utils";
-import { useCalculator } from "./useCalculator";
 import "./send.css";
-
-const keys = ["1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", "del"] as const;
 
 type Props = {
   recipient: Recipient;
@@ -24,20 +21,15 @@ type Props = {
 
 export function SendScreen({ recipient, mode, onModeChange, onBack, onConfirm }: Props) {
   const { balance } = useStore();
-  const calc = useCalculator();
-  const empty = calc.a === "";
-  const over = mode === "send" && calc.result > balance;
-  const canConfirm = calc.isReady && !over;
-
-  const press = (k: (typeof keys)[number]) => {
-    navigator.vibrate?.(8);
-    if (k === "del") calc.backspace();
-    else calc.pressKey(k);
-  };
+  const [text, setText] = useState("");
+  const amount = parseFloat(text) || 0;
+  const empty = text === "";
+  const over = mode === "send" && amount > balance;
+  const canConfirm = amount > 0 && !over;
 
   const label = over
     ? "Insufficient balance"
-    : !calc.isReady
+    : amount <= 0
       ? "Enter an amount"
       : mode === "send"
         ? "Hold and drag to send"
@@ -79,44 +71,42 @@ export function SendScreen({ recipient, mode, onModeChange, onBack, onConfirm }:
         </div>
 
         <div data-amount-block className="flex min-h-0 flex-1 flex-col items-center justify-center px-6">
-          <div className="flex items-baseline justify-center gap-1.5" data-amount>
-            <span
-              className={cn(
-                "text-[60px] font-bold leading-none tracking-tight tabular-nums",
-                empty ? "text-neutral-300" : over ? "text-red-500" : "text-ink",
-              )}
-            >
-              ${empty ? "0.00" : calc.a}
-            </span>
-          </div>
+          <label
+            className={cn(
+              "flex max-w-full cursor-text items-baseline justify-center text-[60px] font-bold leading-none tracking-tight tabular-nums",
+              empty ? "text-neutral-300" : over ? "text-red-500" : "text-ink",
+            )}
+            data-amount
+          >
+            <span>$</span>
+            <input
+              aria-label="Amount"
+              value={text}
+              inputMode="decimal"
+              enterKeyHint="done"
+              autoComplete="off"
+              placeholder="0.00"
+              onChange={(e) => {
+                const v = e.target.value.replace(",", ".").replace(/[^0-9.]/g, "").replace(/^\./, "0.");
+                if (/^\d*(\.\d{0,2})?$/.test(v) && v.replace(".", "").length <= 8) setText(v);
+              }}
+              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+              style={{ width: `${Math.max(text.length || 4, 1)}ch` }}
+              className="min-w-0 max-w-full bg-transparent font-bold tracking-tight caret-lime outline-none placeholder:text-neutral-300"
+            />
+          </label>
           <p className={cn("mt-3 text-[14px] font-medium", over ? "text-red-500" : "text-neutral-500")}>
             {over ? "Insufficient balance" : `Available $${money(balance)}`}
           </p>
         </div>
 
-        <div className="shrink-0 px-5 pb-4">
+        <div className="shrink-0 px-5 pb-[calc(env(safe-area-inset-bottom)+20px)]">
           <HoldToConfirm
             key={mode}
             label={label}
             enabled={canConfirm}
-            onConfirm={() => onConfirm(calc.result)}
+            onConfirm={() => onConfirm(amount)}
           />
-        </div>
-
-        <div className="keypad mx-4 mb-[calc(env(safe-area-inset-bottom)+16px)] grid shrink-0 grid-cols-3 gap-2.5 p-3">
-          {keys.map((k) => (
-            <motion.button
-              key={k}
-              data-key={k}
-              aria-label={k === "del" ? "Delete" : k}
-              whileTap={{ scale: 0.9, backgroundColor: "#2d3944" }}
-              transition={{ type: "spring", stiffness: 600, damping: 28 }}
-              className="key outline-none"
-              onClick={() => press(k)}
-            >
-              {k === "del" ? <Delete className="size-6 text-white" strokeWidth={1.9} /> : k}
-            </motion.button>
-          ))}
         </div>
       </WhiteSheet>
     </div>
