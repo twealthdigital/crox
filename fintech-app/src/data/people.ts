@@ -1,10 +1,10 @@
-import me from "@/assets/avatars/me.svg";
-import sarah from "@/assets/avatars/sarah.svg";
-import pavlo from "@/assets/avatars/pavlo.svg";
-import jordan from "@/assets/avatars/jordan.svg";
-import chris from "@/assets/avatars/chris.svg";
-import emily from "@/assets/avatars/emily.svg";
-import taylor from "@/assets/avatars/taylor.svg";
+import me from "@/assets/avatars/me.webp";
+import sarah from "@/assets/avatars/sarah.webp";
+import pavlo from "@/assets/avatars/pavlo.webp";
+import jordan from "@/assets/avatars/jordan.webp";
+import chris from "@/assets/avatars/chris.webp";
+import emily from "@/assets/avatars/emily.webp";
+import taylor from "@/assets/avatars/taylor.webp";
 import gigi from "@/assets/avatars/gigi.svg";
 import bella from "@/assets/avatars/bella.svg";
 
