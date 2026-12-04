@@ -1,6 +1,4 @@
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { FlowHeader } from "@/components/FlowHeader";
 import { HoldToConfirm } from "@/components/HoldToConfirm";
@@ -9,17 +7,19 @@ import type { Recipient } from "@/data/people";
 import { money } from "@/lib/format";
 import { useStore, type Mode } from "@/state/store";
 import { cn } from "@/lib/utils";
+import { RecipientPicker } from "./RecipientPicker";
 import "./send.css";
 
 type Props = {
   recipient: Recipient;
+  onRecipientChange: (r: Recipient) => void;
   mode: Mode;
   onModeChange: (m: Mode) => void;
   onBack: () => void;
   onConfirm: (amount: number) => void;
 };
 
-export function SendScreen({ recipient, mode, onModeChange, onBack, onConfirm }: Props) {
+export function SendScreen({ recipient, onRecipientChange, mode, onModeChange, onBack, onConfirm }: Props) {
   const { balance } = useStore();
   const [text, setText] = useState("");
   const amount = parseFloat(text) || 0;
@@ -57,17 +57,7 @@ export function SendScreen({ recipient, mode, onModeChange, onBack, onConfirm }:
             </TabsList>
           </Tabs>
 
-          <div className="mt-3.5 flex items-center gap-3 rounded-[20px] bg-neutral-50 px-3.5 py-2.5 ring-1 ring-neutral-100">
-            <Avatar className="size-10">
-              <AvatarImage src={recipient.avatar} />
-              <AvatarFallback>{recipient.name[0]}</AvatarFallback>
-            </Avatar>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-[16px] font-semibold leading-tight">{recipient.name}</p>
-              <p className="truncate text-[13px] text-neutral-500">USD · 7642</p>
-            </div>
-            <ChevronDown className="size-5 text-neutral-400" strokeWidth={2.2} />
-          </div>
+          <RecipientPicker value={recipient} onChange={onRecipientChange} />
         </div>
 
         <div data-amount-block className="flex min-h-0 flex-1 flex-col items-center justify-center px-6">

@@ -296,6 +296,7 @@ function Shell() {
           {screen === "send" && loaded.send && (
             <loaded.send.SendScreen
               recipient={recipient}
+              onRecipientChange={setRecipient}
               mode={mode}
               onModeChange={setMode}
               onBack={goBack}
